@@ -1,8 +1,60 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Fresh groceries, delivered";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="bg-primary-light">
+    <div class="container-page grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
+        <div class="animate-slide-up">
+            <p class="mb-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">Fresh. Fast. Fair.</p>
+            <h1 class="text-4xl font-bold leading-tight sm:text-5xl">
+                Groceries delivered <span class="text-primary">to your door</span>
+            </h1>
+            <p class="mt-4 max-w-lg text-gray-600">
+                Fruits, vegetables, dairy and daily essentials, handpicked and delivered fresh.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a asp-controller="Product" asp-action="Index"
+                   class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark hover:shadow-md">Start shopping</a>
+                <a asp-controller="Account" asp-action="Register"
+                   class="rounded-lg border border-primary px-6 py-3 font-semibold text-primary transition hover:bg-white">Create account</a>
+            </div>
+        </div>
+
+        @* Placeholder tiles - replaced by real categories from the database later *@
+        <div class="grid grid-cols-2 gap-4 animate-fade-in">
+            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                <p class="text-lg font-semibold">Fruits</p>
+                <p class="mt-1 text-sm text-gray-500">Seasonal and fresh</p>
+            </div>
+            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                <p class="text-lg font-semibold">Vegetables</p>
+                <p class="mt-1 text-sm text-gray-500">Farm to kitchen</p>
+            </div>
+            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                <p class="text-lg font-semibold">Dairy &amp; Eggs</p>
+                <p class="mt-1 text-sm text-gray-500">Daily essentials</p>
+            </div>
+            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                <p class="text-lg font-semibold">Bakery</p>
+                <p class="mt-1 text-sm text-gray-500">Baked this morning</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container-page py-14">
+    <div class="grid gap-6 sm:grid-cols-3">
+        <div class="rounded-xl border border-border bg-card p-6">
+            <h2 class="font-semibold">Fresh every day</h2>
+            <p class="mt-2 text-sm text-gray-500">Quality-checked produce sourced daily.</p>
+        </div>
+        <div class="rounded-xl border border-border bg-card p-6">
+            <h2 class="font-semibold">Quick delivery</h2>
+            <p class="mt-2 text-sm text-gray-500">Order in minutes, delivered to your door.</p>
+        </div>
+        <div class="rounded-xl border border-border bg-card p-6">
+            <h2 class="font-semibold">Secure payments</h2>
+            <p class="mt-2 text-sm text-gray-500">Pay safely with Razorpay and get a tax invoice by email.</p>
+        </div>
+    </div>
+</section>

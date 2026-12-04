@@ -1,22 +1,43 @@
 html {
-  font-size: 14px;
+  scroll-behavior: smooth;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+/* Page-width wrapper used on every page: <div class="container-page"> */
+.container-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+@media (min-width: 640px) {
+  .container-page { padding-inline: 1.5rem; }
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+@media (min-width: 1024px) {
+  .container-page { padding-inline: 2rem; }
 }
 
-body {
-  margin-bottom: 60px;
+/* Classes that ASP.NET MVC validation tag helpers emit */
+.field-validation-error {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: #dc2626;
+}
+
+.input-validation-error {
+  border-color: #dc2626 !important;
+}
+
+.validation-summary-errors ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+  font-size: 0.875rem;
+  color: #dc2626;
+}
+
+.validation-summary-valid {
+  display: none;
 }

@@ -1,0 +1,9 @@
+@{
+    var message = TempData["Toast"] as string;
+    var type = TempData["ToastType"] as string ?? "success";
+}
+<div id="toast-root"
+     class="pointer-events-none fixed right-4 top-4 z-[90] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+     aria-live="polite"
+     data-message="@message"
+     data-type="@type"></div>
