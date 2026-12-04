@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GroceryMart.Web.Data;
 using GroceryMart.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,10 +8,12 @@ namespace GroceryMart.Web.Controllers
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
+        private readonly GroceryMartDbContext _db;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, GroceryMartDbContext db)
         {
             _logger = logger;
+            _db = db;
         }
 
         public IActionResult Index()

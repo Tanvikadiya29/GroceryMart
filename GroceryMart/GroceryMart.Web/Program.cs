@@ -1,4 +1,15 @@
+using GroceryMart.Web.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection is missing. Set it in Manage User Secrets.");
+
+builder.Services.AddDbContext<GroceryMartDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 builder.Services.AddControllersWithViews();
 
