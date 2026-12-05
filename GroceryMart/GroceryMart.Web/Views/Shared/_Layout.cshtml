@@ -39,6 +39,10 @@
 
                 @if (User.Identity?.IsAuthenticated == true)
                 {
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a href="/Admin" class="rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Admin</a>
+                    }
                     <span class="px-3 text-sm text-gray-500">Hi, @User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Logout</button>
@@ -96,7 +100,7 @@
     </main>
 
     <footer class="border-t border-border bg-card">
-        <div class="container-page grid gap-8 py-10 sm:grid-cols-3">
+        <div class="container-page grid gap-8 py-10 sm:grid-cols-2">
             <div>
                 <p class="text-lg font-bold text-primary">GroceryMart</p>
                 <p class="mt-2 text-sm text-gray-500">Fresh groceries, delivered to your door.</p>
@@ -106,12 +110,6 @@
                 <ul class="mt-2 space-y-1 text-sm text-gray-500">
                     <li><a asp-controller="Product" asp-action="Index" class="hover:text-primary">All products</a></li>
                     <li><a asp-controller="Cart" asp-action="Index" class="hover:text-primary">Your cart</a></li>
-                </ul>
-            </div>
-            <div>
-                <p class="text-sm font-semibold text-gray-900">Company</p>
-                <ul class="mt-2 space-y-1 text-sm text-gray-500">
-                    <li><a asp-controller="Home" asp-action="Privacy" class="hover:text-primary">Privacy policy</a></li>
                 </ul>
             </div>
         </div>

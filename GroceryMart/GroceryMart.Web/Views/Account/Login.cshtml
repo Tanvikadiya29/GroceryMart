@@ -1,0 +1,37 @@
+@model GroceryMart.Web.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<section class="container-page py-12">
+    <div class="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
+        <h1 class="text-2xl font-bold">Welcome back</h1>
+        <p class="mt-1 text-sm text-gray-500">New here? <a asp-action="Register" class="font-semibold text-primary">Create an account</a></p>
+
+        <form asp-action="Login" method="post" class="mt-6 space-y-4" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-sm text-danger"></div>
+
+            <div>
+                <label asp-for="Email" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="Email" autocomplete="email" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="Email" class="text-sm text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="Password" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="Password" autocomplete="current-password" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="Password" class="text-sm text-danger"></span>
+            </div>
+            <label class="flex items-center gap-2 text-sm">
+                <input asp-for="RememberMe" type="checkbox" class="rounded border-border text-primary" />
+                <span>Remember me</span>
+            </label>
+
+            <button type="submit" data-loading-btn class="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-white transition hover:bg-primary-dark">Log in</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

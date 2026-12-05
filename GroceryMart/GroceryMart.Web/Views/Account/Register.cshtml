@@ -1,0 +1,43 @@
+@model GroceryMart.Web.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<section class="container-page py-12">
+    <div class="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
+        <h1 class="text-2xl font-bold">Create your account</h1>
+        <p class="mt-1 text-sm text-gray-500">Already registered? <a asp-action="Login" class="font-semibold text-primary">Log in</a></p>
+
+        <form asp-action="Register" method="post" class="mt-6 space-y-4" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-sm text-danger"></div>
+
+            <div>
+                <label asp-for="FullName" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="FullName" autocomplete="name" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="FullName" class="text-sm text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="Email" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="Email" autocomplete="email" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="Email" class="text-sm text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="Password" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="Password" autocomplete="new-password" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="Password" class="text-sm text-danger"></span>
+                <p class="mt-1 text-xs text-gray-500">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</p>
+            </div>
+            <div>
+                <label asp-for="ConfirmPassword" class="mb-1 block text-sm font-medium"></label>
+                <input asp-for="ConfirmPassword" autocomplete="new-password" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+                <span asp-validation-for="ConfirmPassword" class="text-sm text-danger"></span>
+            </div>
+
+            <button type="submit" data-loading-btn class="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-white transition hover:bg-primary-dark">Sign up</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

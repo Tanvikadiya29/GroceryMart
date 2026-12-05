@@ -1,4 +1,11 @@
 using GroceryMart.Web.Data;
+using GroceryMart.Web.Infrastructure;
+using GroceryMart.Web.Models.Identity;
+using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using GroceryMart.Web.Repositories.Implementations;
 using GroceryMart.Web.Repositories.Interfaces;
 using GroceryMart.Web.Services.Implementations;
@@ -15,10 +22,77 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<GroceryMartDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+// Identity has its own DbContext (users, roles ...) on the same database.
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+    options.User.RequireUniqueEmail = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+})
+.AddEntityFrameworkStores<AppIdentityDbContext>();
+
+// ---- Dual auth (plan section 04): cookie for MVC pages, JWT bearer for /api/* ----
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. Set it in Manage User Secrets.");
+
+builder.Services.AddAuthentication(options =>
+    {
+        // AddIdentity made the cookie the default for everything; replace authenticate/challenge/forbid
+        // with a "Smart" scheme that picks cookie or JWT per request. Sign-in stays on the cookie.
+        options.DefaultAuthenticateScheme = "Smart";
+        options.DefaultChallengeScheme = "Smart";
+        options.DefaultForbidScheme = "Smart";
+    })
+    .AddPolicyScheme("Smart", "Cookie or JWT", options =>
+    {
+        options.ForwardDefaultSelector = context =>
+            context.Request.Path.StartsWithSegments("/api")
+                ? JwtBearerDefaults.AuthenticationScheme
+                : IdentityConstants.ApplicationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+    });
+
+// The login cookie: where to send guests, and how long a session lasts.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
 // Scoped = one instance per HTTP request, matching the DbContext they share.
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IHomeService, HomeService>();
+builder.Services.AddScoped<IJwtService, JwtService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -35,7 +109,10 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-app.UseAuthorization();
+app.UseAuthentication();   // reads the cookie and works out WHO the user is (must come first)
+app.UseAuthorization();    // then decides WHAT that user may do
+
+await IdentitySeeder.SeedAsync(app.Services);
 
 app.MapControllerRoute(
     name: "default",
