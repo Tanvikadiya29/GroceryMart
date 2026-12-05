@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using GroceryMart.Web.Data;
+using GroceryMart.Web.Services.Interfaces;
 using GroceryMart.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,17 +8,18 @@ namespace GroceryMart.Web.Controllers
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly GroceryMartDbContext _db;
+        private readonly IHomeService _homeService;
 
-        public HomeController(ILogger<HomeController> logger, GroceryMartDbContext db)
+        public HomeController(ILogger<HomeController> logger, IHomeService homeService)
         {
             _logger = logger;
-            _db = db;
+            _homeService = homeService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var model = await _homeService.GetHomeAsync();
+            return View(model);
         }
 
         public IActionResult Privacy()

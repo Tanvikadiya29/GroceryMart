@@ -1,3 +1,4 @@
+@model GroceryMart.Web.Models.ViewModels.HomeViewModel
 ﻿@{
     ViewData["Title"] = "Fresh groceries, delivered";
 }
@@ -20,24 +21,15 @@
             </div>
         </div>
 
-        @* Placeholder tiles - replaced by real categories from the database later *@
+        @* Real categories from the database (first 4 shown in the hero) *@
         <div class="grid grid-cols-2 gap-4 animate-fade-in">
-            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                <p class="text-lg font-semibold">Fruits</p>
-                <p class="mt-1 text-sm text-gray-500">Seasonal and fresh</p>
-            </div>
-            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                <p class="text-lg font-semibold">Vegetables</p>
-                <p class="mt-1 text-sm text-gray-500">Farm to kitchen</p>
-            </div>
-            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                <p class="text-lg font-semibold">Dairy &amp; Eggs</p>
-                <p class="mt-1 text-sm text-gray-500">Daily essentials</p>
-            </div>
-            <div class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                <p class="text-lg font-semibold">Bakery</p>
-                <p class="mt-1 text-sm text-gray-500">Baked this morning</p>
-            </div>
+            @foreach (var c in Model.Categories.Take(4))
+            {
+                <a href="#cat-@c.Slug" class="rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                    <p class="text-lg font-semibold">@c.Name</p>
+                    <p class="mt-1 text-sm text-gray-500">Shop now</p>
+                </a>
+            }
         </div>
     </div>
 </section>
@@ -57,4 +49,40 @@
             <p class="mt-2 text-sm text-gray-500">Pay safely with Razorpay and get a tax invoice by email.</p>
         </div>
     </div>
+</section>
+
+<section class="container-page pb-16">
+    <h2 class="mb-6 text-2xl font-bold">Shop by category</h2>
+
+    @if (!Model.Categories.Any())
+    {
+        <p class="text-gray-500">No products yet. Run the starter data script.</p>
+    }
+
+    @foreach (var cat in Model.Categories)
+    {
+        var items = Model.Products.Where(p => p.CategoryName == cat.Name).ToList();
+        if (!items.Any()) { continue; }
+
+        <div id="cat-@cat.Slug" class="mb-10 scroll-mt-24">
+            <h3 class="mb-4 text-lg font-semibold">@cat.Name</h3>
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                @foreach (var p in items)
+                {
+                    <div class="flex flex-col rounded-xl border border-border bg-card p-4">
+                        <div class="mb-3 flex h-24 items-center justify-center rounded-lg bg-primary-light text-3xl font-bold text-primary">
+                            @p.Name.Substring(0, 1)
+                        </div>
+                        <p class="font-medium">@p.Name</p>
+                        <p class="text-sm text-gray-500">@p.Unit</p>
+                        <div class="mt-3 flex items-center justify-between">
+                            <span class="font-semibold">₹@p.Price.ToString("0.##")</span>
+                            <button type="button" disabled title="Cart arrives in Step 8"
+                                    class="cursor-not-allowed rounded-lg bg-primary/40 px-3 py-1 text-sm font-semibold text-white">Add</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 </section>

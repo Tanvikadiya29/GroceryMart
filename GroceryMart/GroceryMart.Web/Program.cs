@@ -1,4 +1,8 @@
 using GroceryMart.Web.Data;
+using GroceryMart.Web.Repositories.Implementations;
+using GroceryMart.Web.Repositories.Interfaces;
+using GroceryMart.Web.Services.Implementations;
+using GroceryMart.Web.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +14,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<GroceryMartDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+// Scoped = one instance per HTTP request, matching the DbContext they share.
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IHomeService, HomeService>();
 
 builder.Services.AddControllersWithViews();
 
