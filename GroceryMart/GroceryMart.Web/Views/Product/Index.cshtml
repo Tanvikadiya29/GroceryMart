@@ -1,0 +1,40 @@
+@model GroceryMart.Web.Models.ViewModels.ProductListViewModel
+@using GroceryMart.Web.Models.ViewModels
+@{
+    var selected = Model.Categories.FirstOrDefault(c => c.Slug == Model.SelectedCategory);
+    ViewData["Title"] = selected is null ? "Shop" : selected.Name;
+    const string chip = "rounded-full border px-4 py-1.5 text-sm font-medium transition ";
+}
+
+<section class="container-page py-10">
+    <h1 class="text-3xl font-bold">@(selected?.Name ?? "All products")</h1>
+    <p class="mt-1 text-sm text-gray-500">@Model.Products.TotalCount product@(Model.Products.TotalCount == 1 ? "" : "s")</p>
+
+    @* Category chips: "All" clears the filter, the others set ?category=slug *@
+    <div class="mt-6 flex flex-wrap gap-2">
+        <a asp-action="Index" class="@(chip + (selected is null ? "border-primary bg-primary text-white" : "border-border bg-card hover:bg-primary-light"))">All</a>
+        @foreach (var c in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-category="@c.Slug"
+               class="@(chip + (c.Slug == Model.SelectedCategory ? "border-primary bg-primary text-white" : "border-border bg-card hover:bg-primary-light"))">@c.Name</a>
+        }
+    </div>
+
+    @if (!Model.Products.Items.Any())
+    {
+        <p class="mt-10 text-gray-500">No products to show yet.</p>
+    }
+    else
+    {
+        <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            @foreach (var p in Model.Products.Items)
+            {
+                <partial name="_ProductCard" model="p" />
+            }
+        </div>
+
+        <partial name="_Pagination"
+                 model="@(new PaginationViewModel(Model.Products.Page, Model.Products.TotalPages,
+                          n => Url.Action("Index", new { category = Model.SelectedCategory, page = n })!))" />
+    }
+</section>

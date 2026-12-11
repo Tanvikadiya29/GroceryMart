@@ -488,3 +488,5 @@ DOCS/
 
 # User Secrets (stored separately by .NET, but just in case)
 secrets.json
+# Uploaded product images (created at runtime by the admin panel)
+GroceryMart/GroceryMart.Web/wwwroot/images/products/

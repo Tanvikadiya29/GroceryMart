@@ -1,0 +1,98 @@
+@model GroceryMart.Web.Models.ViewModels.OrderDetailsViewModel
+@using GroceryMart.Web.Models.Enums
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Order " + Model.OrderNumber;
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="text-sm font-medium text-gray-600 hover:underline">&larr; All orders</a>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold">@Model.OrderNumber</h1>
+        <span class="rounded-full px-3 py-1 text-xs font-semibold @Model.Status.BadgeClass()">@Model.Status.Label()</span>
+    </div>
+    <p class="mt-1 text-sm text-gray-500">Placed @Model.PlacedAt.ToString("dd MMM yyyy, HH:mm") &middot; last updated @Model.UpdatedAt.ToString("dd MMM yyyy, HH:mm")</p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-6 lg:col-span-2">
+        <div class="overflow-x-auto rounded-xl border border-border bg-card">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+                    <tr>
+                        <th class="px-4 py-3">Item</th>
+                        <th class="px-4 py-3">Price</th>
+                        <th class="px-4 py-3">Qty</th>
+                        <th class="px-4 py-3 text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr class="border-b border-border last:border-0">
+                            <td class="px-4 py-3"><p class="font-medium">@i.ProductName</p><p class="text-xs text-gray-500">@i.Unit</p></td>
+                            <td class="px-4 py-3">₹@i.UnitPrice.ToString("N2")</td>
+                            <td class="px-4 py-3">@i.Quantity</td>
+                            <td class="px-4 py-3 text-right">₹@i.LineTotal.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @* Tax lines are the amounts charged at the time, not today's tax settings. *@
+        <div class="rounded-xl border border-border bg-card p-4 text-sm">
+            <div class="flex justify-between py-1"><span class="text-gray-600">Subtotal</span><span>₹@Model.SubTotal.ToString("N2")</span></div>
+            @foreach (var t in Model.Taxes)
+            {
+                <div class="flex justify-between py-1">
+                    <span class="text-gray-600">@t.Name</span>
+                    <span>₹@t.Amount.ToString("N2")</span>
+                </div>
+            }
+            <div class="mt-2 flex justify-between border-t border-border pt-3 text-base font-semibold">
+                <span>Grand total</span><span>₹@Model.GrandTotal.ToString("N2")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <div class="rounded-xl border border-border bg-card p-4 text-sm">
+            <h2 class="mb-2 font-semibold">Customer</h2>
+            <p>@Model.CustomerName</p>
+            <p class="text-gray-500">@Model.CustomerEmail</p>
+            <h2 class="mb-2 mt-4 font-semibold">Ship to</h2>
+            <p>@Model.ShippingAddress</p>
+            <p>@Model.ShippingCity - @Model.ShippingPincode</p>
+            @if (!string.IsNullOrEmpty(Model.RazorpayPaymentId))
+            {
+                <h2 class="mb-2 mt-4 font-semibold">Payment</h2>
+                <p class="break-all text-gray-500">Razorpay @Model.RazorpayPaymentId</p>
+            }
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-4 text-sm">
+            <h2 class="mb-3 font-semibold">Update status</h2>
+            @if (Model.NextStatuses.Any())
+            {
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var next in Model.NextStatuses)
+                    {
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post"
+                              onsubmit="@(next == OrderStatus.Cancelled ? "return confirm('Cancel this order? This cannot be undone.');" : "return true;")">
+                            <input type="hidden" name="newStatus" value="@next" />
+                            <button type="submit"
+                                    class="@(next == OrderStatus.Cancelled ? "border border-danger text-danger hover:bg-red-50" : "bg-primary text-white hover:bg-primary-dark") rounded-lg px-4 py-2 text-sm font-semibold transition">
+                                @(next == OrderStatus.Cancelled ? "Cancel order" : "Mark " + next.Label().ToLower())
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-gray-500">This order is @Model.Status.Label().ToLower() and can no longer be changed.</p>
+            }
+        </div>
+    </div>
+</div>

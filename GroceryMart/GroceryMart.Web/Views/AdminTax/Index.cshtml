@@ -1,0 +1,65 @@
+@model List<GroceryMart.Web.Models.ViewModels.TaxAdminRowViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tax & charges";
+}
+
+<div class="mb-4 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold">Tax &amp; charges</h1>
+        <p class="mt-1 text-sm text-gray-500">Applied to every new order at checkout. Past orders keep the amounts they were charged.</p>
+    </div>
+    <a asp-action="Create" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Add tax</a>
+</div>
+
+<div class="overflow-x-auto rounded-xl border border-border bg-card">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+            <tr>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Rate</th>
+                <th class="px-4 py-3">Applies to</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                <tr class="border-b border-border last:border-0">
+                    <td class="px-4 py-3 font-medium">@t.Name</td>
+                    <td class="px-4 py-3">@t.TypeLabel</td>
+                    <td class="px-4 py-3">@t.RateLabel</td>
+                    <td class="px-4 py-3">@t.AppliesTo</td>
+                    <td class="px-4 py-3">
+                        @if (t.IsActive)
+                        {
+                            <span class="rounded-full bg-primary-light px-2 py-0.5 text-xs font-semibold text-primary-dark">Active</span>
+                        }
+                        else
+                        {
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning">Off</span>
+                        }
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-3">
+                            <a asp-action="Edit" asp-route-id="@t.Id" class="font-medium text-primary hover:underline">Edit</a>
+                            <form asp-action="Toggle" asp-route-id="@t.Id" method="post">
+                                <button type="submit" class="font-medium text-gray-600 hover:underline">@(t.IsActive ? "Turn off" : "Turn on")</button>
+                            </form>
+                            <form asp-action="Delete" asp-route-id="@t.Id" method="post"
+                                  onsubmit="return confirm('Delete the tax &quot;@t.Name&quot;? Past orders are not affected.');">
+                                <button type="submit" class="font-medium text-danger hover:underline">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No taxes or charges yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

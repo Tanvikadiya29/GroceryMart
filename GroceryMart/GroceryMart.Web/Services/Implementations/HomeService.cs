@@ -6,6 +6,8 @@ namespace GroceryMart.Web.Services.Implementations;
 
 public class HomeService : IHomeService
 {
+    private const int FeaturedCount = 8;
+
     private readonly ICategoryRepository _categories;
     private readonly IProductRepository _products;
 
@@ -18,26 +20,12 @@ public class HomeService : IHomeService
     public async Task<HomeViewModel> GetHomeAsync()
     {
         var categories = await _categories.GetActiveAsync();
-        var products = await _products.GetActiveWithCategoryAsync();
+        var featured = await _products.GetFeaturedAsync(FeaturedCount);
 
-        // Entity -> ViewModel mapping happens here, so the view never sees EF entities.
         return new HomeViewModel
         {
-            Categories = categories
-                .Select(c => new CategoryViewModel { Id = c.Id, Name = c.Name, Slug = c.Slug })
-                .ToList(),
-            Products = products
-                .Select(p => new ProductCardViewModel
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Slug = p.Slug,
-                    Unit = p.Unit,
-                    Price = p.PricePerUnit,
-                    CategoryName = p.Category.Name,
-                    InStock = p.StockQty > 0
-                })
-                .ToList()
+            Categories = categories.Select(c => c.ToViewModel()).ToList(),
+            FeaturedProducts = featured.Select(p => p.ToCard()).ToList()
         };
     }
 }

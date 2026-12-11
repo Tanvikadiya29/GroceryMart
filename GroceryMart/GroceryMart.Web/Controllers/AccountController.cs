@@ -19,12 +19,23 @@ public class AccountController : Controller
     }
 
     // GET shows the empty form, POST handles the submit. Same URL, two actions.
+    // Someone who is already signed in has no reason to see Register or Login:
+    // admins go to the admin panel, customers to the shop.
+    private IActionResult? RedirectIfSignedIn()
+    {
+        if (User.Identity?.IsAuthenticated != true) return null;
+        return User.IsInRole(AppRoles.Admin)
+            ? RedirectToAction("Index", "AdminCategory")
+            : RedirectToAction("Index", "Home");
+    }
+
     [HttpGet]
-    public IActionResult Register() => View(new RegisterViewModel());
+    public IActionResult Register() => RedirectIfSignedIn() ?? View(new RegisterViewModel());
 
     [HttpPost, ValidateAntiForgeryToken]   // the token proves the POST came from our own form
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        if (RedirectIfSignedIn() is { } signedIn) return signedIn;
         if (!ModelState.IsValid) return View(model);
 
         var user = new AppUser
@@ -50,11 +61,13 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
+    public IActionResult Login(string? returnUrl = null) =>
+        RedirectIfSignedIn() ?? View(new LoginViewModel { ReturnUrl = returnUrl });
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
+        if (RedirectIfSignedIn() is { } signedIn) return signedIn;
         if (!ModelState.IsValid) return View(model);
 
         var user = await _users.FindByEmailAsync(model.Email);
@@ -83,6 +96,9 @@ public class AccountController : Controller
         // Only follow returnUrl if it is a local path; otherwise it is an open-redirect hole.
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
+        // Admins go straight to the admin panel; customers go to the shop.
+        if (await _users.IsInRoleAsync(user, AppRoles.Admin))
+            return RedirectToAction("Index", "AdminCategory");
         return RedirectToAction("Index", "Home");
     }
 

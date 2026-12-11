@@ -1,0 +1,48 @@
+namespace GroceryMart.Web.Models.Enums;
+
+// The database stores these as plain ints (see DOCS/database-schema.sql); the enums give the numbers names.
+public enum TaxType { Percentage = 0, FixedAmount = 1 }
+
+public enum TaxAppliesTo { AllOrders = 0, ByCategory = 1 }
+
+public enum OrderStatus
+{
+    PaymentInitiated = 0,
+    Paid = 1,
+    Processing = 2,
+    Shipped = 3,
+    Delivered = 4,
+    Cancelled = 5
+}
+
+public static class OrderStatusRules
+{
+    // Where an order may go next. Paid is missing on purpose: only the payment gateway
+    // confirmation (Step 9) moves an order to Paid, never an admin click.
+    public static IReadOnlyList<OrderStatus> NextStatuses(OrderStatus current) => current switch
+    {
+        OrderStatus.PaymentInitiated => new[] { OrderStatus.Cancelled },
+        OrderStatus.Paid => new[] { OrderStatus.Processing, OrderStatus.Cancelled },
+        OrderStatus.Processing => new[] { OrderStatus.Shipped, OrderStatus.Cancelled },
+        OrderStatus.Shipped => new[] { OrderStatus.Delivered, OrderStatus.Cancelled },
+        _ => Array.Empty<OrderStatus>()   // Delivered and Cancelled are final
+    };
+
+    public static string Label(this OrderStatus status) => status switch
+    {
+        OrderStatus.PaymentInitiated => "Payment pending",
+        _ => status.ToString()
+    };
+
+    // Tailwind classes for the status badge.
+    public static string BadgeClass(this OrderStatus status) => status switch
+    {
+        OrderStatus.PaymentInitiated => "bg-gray-100 text-gray-700",
+        OrderStatus.Paid => "bg-blue-50 text-blue-700",
+        OrderStatus.Processing => "bg-amber-50 text-warning",
+        OrderStatus.Shipped => "bg-purple-50 text-purple-700",
+        OrderStatus.Delivered => "bg-primary-light text-primary-dark",
+        OrderStatus.Cancelled => "bg-red-50 text-danger",
+        _ => "bg-gray-100 text-gray-700"
+    };
+}

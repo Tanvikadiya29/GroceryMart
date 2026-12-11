@@ -1,0 +1,76 @@
+@model GroceryMart.Web.Models.PagedResult<GroceryMart.Web.Models.ViewModels.ProductAdminRowViewModel>
+@using GroceryMart.Web.Models.ViewModels
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Products";
+}
+
+<div class="mb-4 flex items-center justify-between">
+    <h1 class="text-2xl font-bold">Products <span class="text-base font-normal text-gray-500">(@Model.TotalCount)</span></h1>
+    <a asp-action="Create" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Add product</a>
+</div>
+
+<div class="overflow-x-auto rounded-xl border border-border bg-card">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+            <tr>
+                <th class="px-4 py-3">Product</th>
+                <th class="px-4 py-3">Category</th>
+                <th class="px-4 py-3">Price</th>
+                <th class="px-4 py-3">Stock</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                <tr class="border-b border-border last:border-0">
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-3">
+                            @if (!string.IsNullOrEmpty(p.ImagePath))
+                            {
+                                <img src="@p.ImagePath" alt="" loading="lazy" class="h-10 w-10 rounded-md object-cover" />
+                            }
+                            else
+                            {
+                                <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary-light font-bold text-primary" aria-hidden="true">@p.Name.Substring(0, 1)</div>
+                            }
+                            <div>
+                                <p class="font-medium">@p.Name</p>
+                                <p class="text-xs text-gray-500">@p.Unit</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">@p.CategoryName</td>
+                    <td class="px-4 py-3">₹@p.Price.ToString("0.##")</td>
+                    <td class="px-4 py-3">@p.StockQty</td>
+                    <td class="px-4 py-3">
+                        @if (p.IsActive)
+                        {
+                            <span class="rounded-full bg-primary-light px-2 py-0.5 text-xs font-semibold text-primary-dark">Active</span>
+                        }
+                        else
+                        {
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning">Hidden</span>
+                        }
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-3">
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="font-medium text-primary hover:underline">Edit</a>
+                            <form asp-action="Toggle" asp-route-id="@p.Id" asp-route-page="@Model.Page" method="post">
+                                <button type="submit" class="font-medium text-gray-600 hover:underline">@(p.IsActive ? "Hide" : "Show")</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No products yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="@(new PaginationViewModel(Model.Page, Model.TotalPages, n => Url.Action("Index", new { page = n })!))" />

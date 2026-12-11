@@ -27,7 +27,27 @@ public static class IdentitySeeder
             return;
         }
 
-        if (await users.FindByEmailAsync(email) is not null) return;
+        var existing = await users.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            if (!await users.IsInRoleAsync(existing, AppRoles.Admin))
+            {
+                // The admin email was registered as a normal customer before the seed ran.
+                // Promoting it is only safe on a developer machine: in production anyone could have
+                // registered that address (emails are not confirmed), so we only warn there.
+                var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+                if (env.IsDevelopment())
+                {
+                    await users.AddToRoleAsync(existing, AppRoles.Admin);
+                    logger.LogWarning("Existing user {Email} was promoted to Admin (Development only).", email);
+                }
+                else
+                {
+                    logger.LogWarning("User {Email} exists but is not an Admin. Promote it manually.", email);
+                }
+            }
+            return;
+        }
 
         var admin = new AppUser
         {

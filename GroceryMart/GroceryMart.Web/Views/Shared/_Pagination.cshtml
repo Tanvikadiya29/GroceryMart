@@ -1,0 +1,27 @@
+@model GroceryMart.Web.Models.ViewModels.PaginationViewModel
+
+@* Previous / 1 2 3 / Next. Model.UrlFor(n) gives the link for page n, so any list can reuse this. *@
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-8 flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
+        @if (Model.Page > 1)
+        {
+            <a href="@Model.UrlFor(Model.Page - 1)" class="rounded-lg border border-border bg-card px-3 py-1.5 text-sm hover:bg-primary-light">Previous</a>
+        }
+        @for (var i = 1; i <= Model.TotalPages; i++)
+        {
+            if (i == Model.Page)
+            {
+                <span aria-current="page" class="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white">@i</span>
+            }
+            else
+            {
+                <a href="@Model.UrlFor(i)" class="rounded-lg border border-border bg-card px-3 py-1.5 text-sm hover:bg-primary-light">@i</a>
+            }
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@Model.UrlFor(Model.Page + 1)" class="rounded-lg border border-border bg-card px-3 py-1.5 text-sm hover:bg-primary-light">Next</a>
+        }
+    </nav>
+}

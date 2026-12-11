@@ -1,0 +1,42 @@
+@model GroceryMart.Web.Models.ViewModels.CategoryFormViewModel
+@{
+    Layout = "_AdminLayout";
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Edit category" : "Add category";
+}
+
+<h1 class="mb-4 text-2xl font-bold">@ViewData["Title"]</h1>
+
+<div class="max-w-lg rounded-xl border border-border bg-card p-6">
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : null)" method="post" class="space-y-4" novalidate>
+        <div asp-validation-summary="ModelOnly" class="text-sm text-danger"></div>
+
+        <div>
+            <label asp-for="Name" class="mb-1 block text-sm font-medium"></label>
+            <input asp-for="Name" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+            <span asp-validation-for="Name" class="text-sm text-danger"></span>
+            @if (!isEdit)
+            {
+                <p class="mt-1 text-xs text-gray-500">The URL slug is created from the name automatically.</p>
+            }
+        </div>
+        <div>
+            <label asp-for="DisplayOrder" class="mb-1 block text-sm font-medium"></label>
+            <input asp-for="DisplayOrder" type="number" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" />
+            <span asp-validation-for="DisplayOrder" class="text-sm text-danger"></span>
+        </div>
+        <label class="flex items-center gap-2 text-sm">
+            <input asp-for="IsActive" type="checkbox" class="rounded border-border text-primary" />
+            <span>Visible in the shop</span>
+        </label>
+
+        <div class="flex gap-3">
+            <button type="submit" data-loading-btn class="rounded-lg bg-primary px-5 py-2 font-semibold text-white transition hover:bg-primary-dark">Save</button>
+            <a asp-action="Index" class="rounded-lg border border-border px-5 py-2 font-medium hover:bg-surface">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

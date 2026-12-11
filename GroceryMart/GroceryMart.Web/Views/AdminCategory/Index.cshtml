@@ -1,0 +1,58 @@
+@model List<GroceryMart.Web.Models.ViewModels.CategoryAdminRowViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Categories";
+}
+
+<div class="mb-4 flex items-center justify-between">
+    <h1 class="text-2xl font-bold">Categories</h1>
+    <a asp-action="Create" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Add category</a>
+</div>
+
+<div class="overflow-x-auto rounded-xl border border-border bg-card">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+            <tr>
+                <th class="px-4 py-3">Order</th>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Slug</th>
+                <th class="px-4 py-3">Products</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr class="border-b border-border last:border-0">
+                    <td class="px-4 py-3">@c.DisplayOrder</td>
+                    <td class="px-4 py-3 font-medium">@c.Name</td>
+                    <td class="px-4 py-3 text-gray-500">@c.Slug</td>
+                    <td class="px-4 py-3">@c.ProductCount</td>
+                    <td class="px-4 py-3">
+                        @if (c.IsActive)
+                        {
+                            <span class="rounded-full bg-primary-light px-2 py-0.5 text-xs font-semibold text-primary-dark">Active</span>
+                        }
+                        else
+                        {
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning">Hidden</span>
+                        }
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-3">
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="font-medium text-primary hover:underline">Edit</a>
+                            <form asp-action="Toggle" asp-route-id="@c.Id" method="post">
+                                <button type="submit" class="font-medium text-gray-600 hover:underline">@(c.IsActive ? "Hide" : "Show")</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No categories yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -92,6 +92,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IHomeService, HomeService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IAdminCategoryService, AdminCategoryService>();
+builder.Services.AddScoped<IAdminProductService, AdminProductService>();
+builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<ITaxRepository, TaxRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IAdminTaxService, AdminTaxService>();
+builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
 builder.Services.AddControllersWithViews();
@@ -113,6 +121,7 @@ app.UseAuthentication();   // reads the cookie and works out WHO the user is (mu
 app.UseAuthorization();    // then decides WHAT that user may do
 
 await IdentitySeeder.SeedAsync(app.Services);
+await DemoOrderSeeder.SeedAsync(app.Services, app.Environment, app.Configuration);   // dev only, off unless Seed:DemoOrders=true
 
 app.MapControllerRoute(
     name: "default",

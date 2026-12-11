@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - GroceryMart Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="~/js/tailwind-config.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
+    <partial name="_PageLoader" />
+    <partial name="_Toast" />
+    @* Classes that site.js adds later (toast, loader) must be present once so Tailwind builds them. *@
+    <div class="hidden border-primary bg-primary-light text-primary-dark border-danger bg-red-50 text-danger border-warning bg-amber-50 text-warning animate-loader animate-bounce-once inline-flex translate-x-full opacity-0" aria-hidden="true"></div>
+
+    @{
+        // Highlights the current section in the sidebar.
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        string NavClass(string name) =>
+            "block rounded-lg px-3 py-2 text-sm font-medium transition " +
+            (controller == name ? "bg-primary text-white" : "text-gray-700 hover:bg-primary-light");
+    }
+
+    <header class="border-b border-border bg-card">
+        <div class="container-page flex h-14 items-center justify-between">
+            <span class="font-bold text-primary">GroceryMart <span class="text-gray-500">Admin</span></span>
+            <div class="flex items-center gap-4 text-sm">
+                <a asp-controller="Home" asp-action="Index" class="text-gray-600 hover:text-primary">View shop</a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="text-gray-600 hover:text-primary">Logout</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-page grid gap-6 py-6 md:grid-cols-[14rem_1fr]">
+        <nav aria-label="Admin" class="flex gap-1 md:flex-col">
+            <a asp-controller="AdminCategory" asp-action="Index" class="@NavClass("AdminCategory")">Categories</a>
+            <a asp-controller="AdminProduct" asp-action="Index" class="@NavClass("AdminProduct")">Products</a>
+            <a asp-controller="AdminTax" asp-action="Index" class="@NavClass("AdminTax")">Tax &amp; charges</a>
+            <a asp-controller="AdminOrder" asp-action="Index" class="@NavClass("AdminOrder")">Orders</a>
+        </nav>
+
+        <main>
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
