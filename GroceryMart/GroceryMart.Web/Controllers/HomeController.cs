@@ -16,11 +16,7 @@ namespace GroceryMart.Web.Controllers
             _homeService = homeService;
         }
 
-        public async Task<IActionResult> Index()
-        {
-            var model = await _homeService.GetHomeAsync();
-            return View(model);
-        }
+        public IActionResult Index() => View(_homeService.GetHome());
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
