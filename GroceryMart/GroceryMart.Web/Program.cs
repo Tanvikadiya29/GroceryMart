@@ -102,6 +102,15 @@ builder.Services.AddScoped<IAdminTaxService, AdminTaxService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
+// NotAdmin: guests and customers pass, admins do not. Used by the cart (and checkout later).
+builder.Services.AddAuthorization(o =>
+    o.AddPolicy(AppPolicies.NotAdmin, p => p.RequireAssertion(ctx => !ctx.User.IsInRole(AppRoles.Admin))));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICartOwnerAccessor, CartOwnerAccessor>();
+builder.Services.AddScoped<ICartRepository, CartRepository>();
+builder.Services.AddScoped<ICartService, CartService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

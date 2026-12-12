@@ -1,6 +1,7 @@
 using GroceryMart.Web.Infrastructure;
 using GroceryMart.Web.Models.Identity;
 using GroceryMart.Web.Models.ViewModels;
+using GroceryMart.Web.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +12,15 @@ public class AccountController : Controller
 {
     private readonly UserManager<AppUser> _users;
     private readonly SignInManager<AppUser> _signIn;
+    private readonly ICartService _cart;
+    private readonly ICartOwnerAccessor _cartOwner;
 
-    public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signIn)
+    public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signIn, ICartService cart, ICartOwnerAccessor cartOwner)
     {
         _users = users;
         _signIn = signIn;
+        _cart = cart;
+        _cartOwner = cartOwner;
     }
 
     // GET shows the empty form, POST handles the submit. Same URL, two actions.
@@ -54,6 +59,7 @@ public class AccountController : Controller
 
         await _users.AddToRoleAsync(user, AppRoles.Customer);
         await _signIn.SignInAsync(user, isPersistent: false);          // auto-login after sign-up
+        await MergeGuestCartAsync(user.Id);                            // items added before signing up are kept
 
         TempData["Toast"] = $"Welcome, {user.FullName}!";
         TempData["ToastType"] = "success";
@@ -90,6 +96,9 @@ public class AccountController : Controller
             return View(model);
         }
 
+        // Admins do not shop, so only customers get the guest cart merged in.
+        if (!await _users.IsInRoleAsync(user, AppRoles.Admin)) await MergeGuestCartAsync(user.Id);
+
         TempData["Toast"] = "Logged in.";
         TempData["ToastType"] = "success";
 
@@ -113,4 +122,13 @@ public class AccountController : Controller
 
     [HttpGet]
     public IActionResult AccessDenied() => View();
+
+    // The guest cart (found through the guest cookie) joins the customer's own cart, then the cookie is dropped.
+    private async Task MergeGuestCartAsync(string userId)
+    {
+        var guestId = _cartOwner.GetGuestId();
+        if (guestId is null) return;
+        await _cart.MergeGuestCartAsync(guestId, userId);
+        _cartOwner.ForgetGuest();
+    }
 }

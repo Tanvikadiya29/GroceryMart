@@ -24,8 +24,9 @@
         }
         else if (Model.InStock)
         {
-            <button type="button" disabled title="Cart arrives in Step 8"
-                    class="cursor-not-allowed rounded-lg bg-primary/40 px-3 py-1 text-sm font-semibold text-white">Add</button>
+            @* cart.js listens for data-add-to-cart and calls POST /Cart/Add *@
+            <button type="button" data-add-to-cart data-product-id="@Model.Id" aria-label="Add @Model.Name to cart"
+                    class="rounded-lg bg-primary px-3 py-1 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60">Add</button>
         }
         else
         {
