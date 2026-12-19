@@ -1,0 +1,67 @@
+@model GroceryMart.Web.Models.ViewModels.OrderDetailsViewModel
+@using GroceryMart.Web.Models.Enums
+@{
+    ViewData["Title"] = "Order " + Model.OrderNumber;
+}
+
+<div class="container-page py-8">
+    <a asp-action="Index" class="text-sm font-medium text-gray-600 hover:underline">&larr; My orders</a>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold">@Model.OrderNumber</h1>
+        <span class="rounded-full px-3 py-1 text-xs font-semibold @Model.Status.BadgeClass()">@Model.Status.Label()</span>
+    </div>
+    <p class="mt-1 text-sm text-gray-500">Placed @Model.PlacedAt.ToString("dd MMM yyyy, HH:mm")</p>
+
+    @if (Model.Status == OrderStatus.PaymentInitiated)
+    {
+        <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-4 text-sm text-warning">
+            <span class="flex-1">This order is waiting for payment.</span>
+            <a asp-controller="Payment" asp-action="Pay" asp-route-orderId="@Model.Id" class="rounded-lg bg-primary px-4 py-2 font-semibold text-white transition hover:bg-primary-dark">Pay now</a>
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Cancel this order?');">
+                <button type="submit" class="rounded-lg border border-danger px-4 py-2 font-semibold text-danger transition hover:bg-red-50">Cancel order</button>
+            </form>
+        </div>
+    }
+    else if (Model.Status != OrderStatus.Cancelled)
+    {
+        <a asp-action="Receipt" asp-route-id="@Model.Id" class="mt-4 inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Download receipt (PDF)</a>
+    }
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="space-y-6 lg:col-span-2">
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+                        <tr><th class="px-4 py-3">Item</th><th class="px-4 py-3">Price</th><th class="px-4 py-3">Qty</th><th class="px-4 py-3 text-right">Total</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr class="border-b border-border last:border-0">
+                                <td class="px-4 py-3"><p class="font-medium">@i.ProductName</p><p class="text-xs text-gray-500">@i.Unit</p></td>
+                                <td class="px-4 py-3">₹@i.UnitPrice.ToString("N2")</td>
+                                <td class="px-4 py-3">@i.Quantity</td>
+                                <td class="px-4 py-3 text-right">₹@i.LineTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="rounded-xl border border-border bg-card p-4 text-sm">
+                <div class="flex justify-between py-1"><span class="text-gray-600">Subtotal</span><span>₹@Model.SubTotal.ToString("N2")</span></div>
+                @foreach (var t in Model.Taxes)
+                {
+                    <div class="flex justify-between py-1"><span class="text-gray-600">@t.Name</span><span>₹@t.Amount.ToString("N2")</span></div>
+                }
+                <div class="mt-2 flex justify-between border-t border-border pt-3 text-base font-semibold"><span>Grand total</span><span>₹@Model.GrandTotal.ToString("N2")</span></div>
+            </div>
+        </div>
+
+        <div class="h-fit rounded-xl border border-border bg-card p-4 text-sm">
+            <h2 class="mb-2 font-semibold">Delivering to</h2>
+            <p>@Model.ShippingAddress</p>
+            <p>@Model.ShippingCity - @Model.ShippingPincode</p>
+        </div>
+    </div>
+</div>

@@ -490,3 +490,5 @@ DOCS/
 secrets.json
 # Uploaded product images (created at runtime by the admin panel)
 GroceryMart/GroceryMart.Web/wwwroot/images/products/
+# Private receipt PDFs (created at runtime; contain customer data)
+GroceryMart/GroceryMart.Web/App_Data/

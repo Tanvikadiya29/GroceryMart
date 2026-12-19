@@ -1,0 +1,44 @@
+@model GroceryMart.Web.Models.ViewModels.PayViewModel
+@{
+    ViewData["Title"] = "Pay for " + Model.Order.OrderNumber;
+}
+
+<div class="container-page max-w-xl py-10">
+    <div class="rounded-xl border border-border bg-card p-6">
+        <h1 class="text-xl font-bold">Complete your payment</h1>
+        <p class="mt-1 text-sm text-gray-500">Order @Model.Order.OrderNumber</p>
+
+        <div class="mt-5 space-y-2 border-y border-border py-4 text-sm">
+            <div class="flex justify-between"><span class="text-gray-600">Subtotal</span><span>₹@Model.Order.SubTotal.ToString("N2")</span></div>
+            @foreach (var t in Model.Order.Taxes)
+            {
+                <div class="flex justify-between"><span class="text-gray-600">@t.Name</span><span>₹@t.Amount.ToString("N2")</span></div>
+            }
+            <div class="flex justify-between pt-2 text-lg font-semibold"><span>To pay</span><span>₹@Model.Order.GrandTotal.ToString("N2")</span></div>
+        </div>
+
+        @if (Model.Provider == "Fake")
+        {
+            @* Test page that stands in for Razorpay's popup. It never exists outside Development. *@
+            <p class="mt-5 rounded-lg bg-amber-50 p-3 text-sm text-warning">
+                <strong>Test mode.</strong> This is a practice payment page. No real money is used.
+            </p>
+
+            <div class="mt-5 flex flex-wrap gap-3">
+                <form asp-action="Verify" method="post">
+                    <input type="hidden" name="orderId" value="@Model.Order.Id" />
+                    <input type="hidden" name="gatewayOrderId" value="@Model.GatewayOrderId" />
+                    <input type="hidden" name="paymentId" value="@Model.FakePaymentId" />
+                    <input type="hidden" name="signature" value="@Model.FakeSignature" />
+                    <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">Pay ₹@Model.Order.GrandTotal.ToString("N2") (test)</button>
+                </form>
+                <form asp-action="ReportFailure" method="post">
+                    <input type="hidden" name="orderId" value="@Model.Order.Id" />
+                    <button type="submit" class="rounded-lg border border-danger px-6 py-3 font-semibold text-danger transition hover:bg-red-50">Simulate a failed payment</button>
+                </form>
+            </div>
+        }
+
+        <a asp-controller="MyOrders" asp-action="Details" asp-route-id="@Model.Order.Id" class="mt-5 block text-sm font-medium text-gray-600 hover:underline">Pay later</a>
+    </div>
+</div>

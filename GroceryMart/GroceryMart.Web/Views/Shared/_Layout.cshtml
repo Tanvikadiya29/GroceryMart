@@ -46,6 +46,10 @@
                     {
                         <a asp-controller="AdminCategory" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Admin</a>
                     }
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="MyOrders" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">My orders</a>
+                    }
                     <span class="px-3 text-sm text-gray-500">Hi, @User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Logout</button>
@@ -92,6 +96,10 @@
                     @if (User.IsInRole("Admin"))
                     {
                         <a asp-controller="AdminCategory" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-primary-light">Admin panel</a>
+                    }
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="MyOrders" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-primary-light">My orders</a>
                     }
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-primary-light">Logout</button>

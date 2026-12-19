@@ -17,5 +17,12 @@ public interface IOrderRepository
 
     // Tracked entity, for changing the status.
     Task<Order?> GetByIdAsync(int id);
+    Task AddAsync(Order order);
+    Task<int> CountWithPrefixAsync(string orderNumberPrefix);        // for GM-yyyyMMdd-NNNN numbering
+
+    // A customer only ever sees their OWN orders: every query is filtered by userId.
+    Task<PagedResult<Order>> GetUserPageAsync(string userId, int page, int pageSize);
+    Task<Order?> GetUserDetailsAsync(string userId, int id);
+
     Task SaveAsync();
 }

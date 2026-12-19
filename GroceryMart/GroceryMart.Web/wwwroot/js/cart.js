@@ -71,10 +71,32 @@
     }
     page.querySelectorAll('[data-subtotal]').forEach(function (s) { s.textContent = formatMoney(r.subtotal); });
     page.querySelectorAll('[data-item-count]').forEach(function (s) { s.textContent = r.count; });
+    renderSummary(r);
 
     if (r.message && gm.toast) {
       gm.toast(r.message, r.success ? 'success' : 'warning');
     }
+  }
+
+  // Rebuild the tax rows and the total from the server's numbers (textContent only, so nothing is parsed as HTML).
+  function renderSummary(r) {
+    var box = page.querySelector('[data-tax-lines]');
+    if (box && r.taxLines) {
+      box.innerHTML = '';
+      r.taxLines.forEach(function (l) {
+        var rowEl = document.createElement('div');
+        rowEl.className = 'flex justify-between';
+        var label = document.createElement('span');
+        label.className = 'text-gray-600';
+        label.textContent = l.label;
+        var value = document.createElement('span');
+        value.textContent = l.value;
+        rowEl.appendChild(label);
+        rowEl.appendChild(value);
+        box.appendChild(rowEl);
+      });
+    }
+    page.querySelectorAll('[data-grand-total]').forEach(function (s) { s.textContent = formatMoney(r.grandTotal); });
   }
 
   function setBusy(el, busy) {

@@ -1,0 +1,39 @@
+@model GroceryMart.Web.Models.ViewModels.MyOrderListViewModel
+@using GroceryMart.Web.Models.Enums
+@using GroceryMart.Web.Models.ViewModels
+@{
+    ViewData["Title"] = "My orders";
+}
+
+<div class="container-page py-8">
+    <h1 class="mb-6 text-2xl font-bold">My orders</h1>
+
+    @if (!Model.Orders.Items.Any())
+    {
+        <div class="rounded-xl border border-border bg-card px-6 py-16 text-center">
+            <p class="text-lg font-semibold">No orders yet</p>
+            <p class="mt-1 text-sm text-gray-500">Your orders will show up here.</p>
+            <a asp-controller="Product" asp-action="Index" class="mt-6 inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">Start shopping</a>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-3">
+            @foreach (var o in Model.Orders.Items)
+            {
+                <a asp-action="Details" asp-route-id="@o.Id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition hover:border-primary hover:shadow-sm">
+                    <div>
+                        <p class="font-semibold">@o.OrderNumber</p>
+                        <p class="text-sm text-gray-500">@o.PlacedAt.ToString("dd MMM yyyy, HH:mm") &middot; @o.ItemCount item(s)</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold @o.Status.BadgeClass()">@o.Status.Label()</span>
+                        <span class="font-semibold">₹@o.GrandTotal.ToString("N2")</span>
+                    </div>
+                </a>
+            }
+        </div>
+
+        <partial name="_Pagination" model="@(new PaginationViewModel(Model.Orders.Page, Model.Orders.TotalPages, n => Url.Action("Index", new { page = n })!))" />
+    }
+</div>

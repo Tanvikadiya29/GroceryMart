@@ -14,13 +14,15 @@ public class AccountController : Controller
     private readonly SignInManager<AppUser> _signIn;
     private readonly ICartService _cart;
     private readonly ICartOwnerAccessor _cartOwner;
+    private readonly IEmailService _email;
 
-    public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signIn, ICartService cart, ICartOwnerAccessor cartOwner)
+    public AccountController(UserManager<AppUser> users, SignInManager<AppUser> signIn, ICartService cart, ICartOwnerAccessor cartOwner, IEmailService email)
     {
         _users = users;
         _signIn = signIn;
         _cart = cart;
         _cartOwner = cartOwner;
+        _email = email;
     }
 
     // GET shows the empty form, POST handles the submit. Same URL, two actions.
@@ -60,6 +62,9 @@ public class AccountController : Controller
         await _users.AddToRoleAsync(user, AppRoles.Customer);
         await _signIn.SignInAsync(user, isPersistent: false);          // auto-login after sign-up
         await MergeGuestCartAsync(user.Id);                            // items added before signing up are kept
+
+        // Sent in the background (the discard "_ =" means: do not wait). A mail problem can never break sign-up.
+        _ = _email.SendWelcomeEmailAsync(user.Email!, user.FullName);
 
         TempData["Toast"] = $"Welcome, {user.FullName}!";
         TempData["ToastType"] = "success";

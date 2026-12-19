@@ -11,24 +11,31 @@ public class CartService : ICartService
     public const int MaxPerItem = 10;
 
     private readonly ICartRepository _carts;
+    private readonly ITaxService _tax;
 
-    public CartService(ICartRepository carts) => _carts = carts;
+    public CartService(ICartRepository carts, ITaxService tax)
+    {
+        _carts = carts;
+        _tax = tax;
+    }
 
     public async Task<CartViewModel> GetCartAsync(CartOwner? owner)
     {
         var cart = owner is null ? null : await _carts.FindAsync(owner);
-        return ToViewModel(cart);
+        return await BuildAsync(cart);
     }
 
-    public async Task<int> GetCountAsync(CartOwner? owner) => (await GetCartAsync(owner)).ItemCount;
+    // The header badge calls this on every page, so it skips the tax work.
+    public async Task<int> GetCountAsync(CartOwner? owner) =>
+        ToViewModel(owner is null ? null : await _carts.FindAsync(owner)).ItemCount;
 
     public async Task<CartActionResult> AddAsync(CartOwner owner, int productId, int quantity)
     {
         if (quantity < 1) quantity = 1;
 
         var product = await _carts.GetProductAsync(productId);
-        if (product is null || !product.IsActive) return Fail(null, "This product is not available.");
-        if (product.StockQty < 1) return Fail(null, $"{product.Name} is out of stock.");
+        if (product is null || !product.IsActive) return await FailAsync(null, "This product is not available.");
+        if (product.StockQty < 1) return await FailAsync(null, $"{product.Name} is out of stock.");
 
         var cart = await _carts.FindAsync(owner) ?? await _carts.CreateAsync(owner);
         var cap = Math.Min(MaxPerItem, product.StockQty);
@@ -44,7 +51,7 @@ public class CartService : ICartService
         }
         else
         {
-            if (item.Quantity >= cap) return Fail(cart, $"You already have the maximum ({cap}) of {product.Name}.");
+            if (item.Quantity >= cap) return await FailAsync(cart, $"You already have the maximum ({cap}) of {product.Name}.");
             var qty = Math.Min(item.Quantity + quantity, cap);
             if (qty < item.Quantity + quantity) message = $"Maximum is {cap} of {product.Name}.";
             item.Quantity = qty;
@@ -56,14 +63,14 @@ public class CartService : ICartService
 
         // Re-read so a brand-new row comes back with its Product attached (the view model needs the name and price).
         cart = (await _carts.FindAsync(owner))!;
-        return Ok(cart, productId, message ?? $"{product.Name} added to cart.");
+        return await OkAsync(cart, productId, message ?? $"{product.Name} added to cart.");
     }
 
     public async Task<CartActionResult> SetQuantityAsync(CartOwner owner, int productId, int quantity)
     {
         var cart = await _carts.FindAsync(owner);
         var item = cart?.CartItems.FirstOrDefault(i => i.ProductId == productId);
-        if (cart is null || item is null) return Fail(cart, "That item is not in your cart.");
+        if (cart is null || item is null) return await FailAsync(cart, "That item is not in your cart.");
 
         if (quantity <= 0) return await RemoveAsync(owner, productId);
 
@@ -74,7 +81,7 @@ public class CartService : ICartService
         if (quantity > cap)
         {
             // Never let the quantity go UP past what can be bought; going down is always allowed.
-            if (quantity > item.Quantity) return Fail(cart, cap == 0 ? "This item is no longer available." : $"Only {cap} available.");
+            if (quantity > item.Quantity) return await FailAsync(cart, cap == 0 ? "This item is no longer available." : $"Only {cap} available.");
             message = $"Only {cap} available.";
             quantity = cap > 0 ? cap : quantity;
         }
@@ -83,20 +90,20 @@ public class CartService : ICartService
         if (product is not null) item.UnitPrice = product.PricePerUnit;
         Touch(cart);
         await _carts.SaveAsync();
-        return Ok(cart, productId, message);
+        return await OkAsync(cart, productId, message);
     }
 
     public async Task<CartActionResult> RemoveAsync(CartOwner owner, int productId)
     {
         var cart = await _carts.FindAsync(owner);
         var item = cart?.CartItems.FirstOrDefault(i => i.ProductId == productId);
-        if (cart is null || item is null) return Fail(cart, "That item is not in your cart.");
+        if (cart is null || item is null) return await FailAsync(cart, "That item is not in your cart.");
 
         _carts.RemoveItem(item);
         cart.CartItems.Remove(item);
         Touch(cart);
         await _carts.SaveAsync();
-        return Ok(cart, productId, "Item removed.");
+        return await OkAsync(cart, productId, "Item removed.");
     }
 
     public async Task MergeGuestCartAsync(string guestId, string userId)
@@ -157,6 +164,7 @@ public class CartService : ICartService
             vm.Items.Add(new CartItemViewModel
             {
                 ProductId = p.Id,
+                CategoryId = p.CategoryId,
                 Name = p.Name,
                 Unit = p.Unit,
                 ImagePath = p.ImagePath,
@@ -171,26 +179,40 @@ public class CartService : ICartService
         return vm;
     }
 
-    private static CartActionResult Ok(Cart cart, int productId, string? message)
+    // The view model plus the tax breakdown for the items that can actually be bought.
+    private async Task<CartViewModel> BuildAsync(Cart? cart)
     {
         var vm = ToViewModel(cart);
-        var line = vm.Items.FirstOrDefault(i => i.ProductId == productId);
-        return new CartActionResult
-        {
-            Success = true,
-            Message = message,
-            Count = vm.ItemCount,
-            Subtotal = vm.Subtotal.ToString("N2"),
-            ProductId = productId,
-            Quantity = line?.Quantity ?? 0,
-            LineTotal = (line?.LineTotal ?? 0).ToString("N2"),
-            MaxQuantity = line?.MaxQuantity ?? 0
-        };
+        vm.Breakdown = await _tax.CalculateAsync(
+            vm.Items.Where(i => i.Available).Select(i => new TaxableLine(i.CategoryId, i.LineTotal)).ToList());
+        return vm;
     }
 
-    private static CartActionResult Fail(Cart? cart, string message)
+    private static string Money(decimal value) => value.ToString("N2");
+
+    private async Task<CartActionResult> OkAsync(Cart cart, int productId, string? message)
     {
-        var vm = ToViewModel(cart);
-        return new CartActionResult { Success = false, Message = message, Count = vm.ItemCount, Subtotal = vm.Subtotal.ToString("N2") };
+        var vm = await BuildAsync(cart);
+        var line = vm.Items.FirstOrDefault(i => i.ProductId == productId);
+        var result = Summarise(vm, success: true, message);
+        result.ProductId = productId;
+        result.Quantity = line?.Quantity ?? 0;
+        result.LineTotal = Money(line?.LineTotal ?? 0);
+        result.MaxQuantity = line?.MaxQuantity ?? 0;
+        return result;
     }
+
+    private async Task<CartActionResult> FailAsync(Cart? cart, string message) =>
+        Summarise(await BuildAsync(cart), success: false, message);
+
+    // Pre-format the money so the browser only has to show it.
+    private static CartActionResult Summarise(CartViewModel vm, bool success, string? message) => new()
+    {
+        Success = success,
+        Message = message,
+        Count = vm.ItemCount,
+        Subtotal = Money(vm.Subtotal),
+        GrandTotal = Money(vm.Breakdown.GrandTotal),
+        TaxLines = vm.Breakdown.Lines.Select(l => new SummaryLine { Label = l.Name, Value = l.Waived ? "Free" : "₹" + Money(l.Amount) }).ToList()
+    };
 }

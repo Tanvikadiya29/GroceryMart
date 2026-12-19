@@ -10,6 +10,7 @@ using GroceryMart.Web.Repositories.Implementations;
 using GroceryMart.Web.Repositories.Interfaces;
 using GroceryMart.Web.Services.Implementations;
 using GroceryMart.Web.Services.Interfaces;
+using GroceryMart.Web.Services.Payments;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -110,6 +111,21 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICartOwnerAccessor, CartOwnerAccessor>();
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<ITaxService, TaxService>();
+builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+builder.Services.AddScoped<ICustomerOrderService, CustomerOrderService>();
+builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IReceiptService, ReceiptService>();
+
+// E-mail. Singleton is fine: it only needs configuration and logging, and it is sent in the background after the response.
+builder.Services.AddSingleton<IEmailService, EmailService>();
+
+// Payments. Today: the FAKE gateway, which exists only for local testing, so it refuses to start anywhere else.
+// When Razorpay keys exist, add a RazorpayGateway class and switch this ONE line to it.
+if (!builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("The fake payment gateway is for development only. Add the Razorpay gateway before deploying.");
+builder.Services.AddScoped<IPaymentGateway, FakePaymentGateway>();
 
 builder.Services.AddControllersWithViews();
 

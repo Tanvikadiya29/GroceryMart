@@ -53,5 +53,25 @@ public class OrderRepository : IOrderRepository
     public Task<Order?> GetByIdAsync(int id) =>
         _db.Orders.FirstOrDefaultAsync(o => o.Id == id);
 
+    public async Task AddAsync(Order order)
+    {
+        _db.Orders.Add(order);
+        await _db.SaveChangesAsync();      // order, items and tax rows are saved together (one transaction)
+    }
+
+    public Task<int> CountWithPrefixAsync(string prefix) =>
+        _db.Orders.CountAsync(o => o.OrderNumber.StartsWith(prefix));
+
+    public Task<PagedResult<Order>> GetUserPageAsync(string userId, int page, int pageSize) =>
+        _db.Orders.AsNoTracking().Include(o => o.OrderItems)
+            .Where(o => o.UserId == userId)
+            .OrderByDescending(o => o.PlacedAt)
+            .ToPagedAsync(page, pageSize);
+
+    public Task<Order?> GetUserDetailsAsync(string userId, int id) =>
+        _db.Orders.AsNoTracking()
+            .Include(o => o.OrderItems).Include(o => o.OrderTaxDetails)
+            .FirstOrDefaultAsync(o => o.Id == id && o.UserId == userId);
+
     public Task SaveAsync() => _db.SaveChangesAsync();
 }
