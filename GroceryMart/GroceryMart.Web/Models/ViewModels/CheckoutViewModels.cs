@@ -15,7 +15,12 @@ public class CheckoutViewModel
     [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter a valid 6-digit pincode.")]
     public string Pincode { get; set; } = string.Empty;
 
+    // Optional: also keep this address in "My addresses" (Home/Work only if that slot is still free).
+    public bool SaveToProfile { get; set; }
+    public Models.Enums.AddressType SaveAs { get; set; } = Models.Enums.AddressType.Other;
+
     // ----- shown on the page, never posted (rebuilt by the server on every request) -----
+    public List<AddressFormViewModel> SavedAddresses { get; set; } = new();
     public CartViewModel Cart { get; set; } = new();
 }
 

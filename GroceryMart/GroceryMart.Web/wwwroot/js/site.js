@@ -121,5 +121,33 @@
     });
   });
 
+  /* ---------- Dropdown menus: <div data-dropdown> with [data-dropdown-toggle] and [data-dropdown-menu] ---------- */
+  function closeDropdowns(except) {
+    document.querySelectorAll('[data-dropdown]').forEach(function (dd) {
+      if (dd === except) return;
+      var menu = dd.querySelector('[data-dropdown-menu]');
+      var toggle = dd.querySelector('[data-dropdown-toggle]');
+      if (menu) menu.classList.add('hidden');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var toggle = e.target.closest('[data-dropdown-toggle]');
+    if (!toggle) { closeDropdowns(null); return; }
+    var dd = toggle.closest('[data-dropdown]');
+    var menu = dd.querySelector('[data-dropdown-menu]');
+    closeDropdowns(dd);
+    var open = menu.classList.toggle('hidden') === false;
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var openToggle = document.querySelector('[data-dropdown-toggle][aria-expanded="true"]');
+    closeDropdowns(null);
+    if (openToggle) openToggle.focus();
+  });
+
   window.GroceryMart = { toast: showToast, updateCartBadge: updateCartBadge };
 })();

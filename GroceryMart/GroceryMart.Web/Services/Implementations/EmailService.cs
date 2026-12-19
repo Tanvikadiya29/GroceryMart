@@ -63,6 +63,24 @@ public class EmailService : IEmailService
         }, text.ToString(), pdfPath);
     }
 
+    public Task<bool> SendOtpEmailAsync(string toEmail, string fullName, string code, string reason, int validMinutes) =>
+        SafeSendAsync(toEmail, "Your GroceryMart security code", "OtpEmail", new Dictionary<string, string>
+        {
+            ["Name"] = fullName,
+            ["Reason"] = reason,
+            ["Code"] = code,
+            ["Minutes"] = validMinutes.ToString(),
+            ["Year"] = DateTime.UtcNow.Year.ToString()
+        }, plainText: $"Hi {fullName},\n\n{reason}\n\nYour code: {code}\nIt expires in {validMinutes} minutes. Never share it with anyone.\n", pdfPath: null);
+
+    public Task SendEmailChangedNoticeAsync(string oldEmail, string fullName, string newEmail) =>
+        SafeSendAsync(oldEmail, "Your GroceryMart email address was changed", "EmailChangedEmail", new Dictionary<string, string>
+        {
+            ["Name"] = fullName,
+            ["NewEmail"] = newEmail,
+            ["Year"] = DateTime.UtcNow.Year.ToString()
+        }, plainText: $"Hi {fullName},\n\nThe email address on your GroceryMart account was changed to {newEmail}. If this was not you, please contact us immediately.\n", pdfPath: null);
+
     // ---------- plumbing ----------
 
     private string BaseUrl => (_config["App:BaseUrl"] ?? "").TrimEnd('/');
@@ -84,7 +102,7 @@ public class EmailService : IEmailService
         return html;
     }
 
-    private async Task SafeSendAsync(string to, string subject, string template, Dictionary<string, string> values, string plainText, string? pdfPath)
+    private async Task<bool> SafeSendAsync(string to, string subject, string template, Dictionary<string, string> values, string plainText, string? pdfPath)
     {
         try
         {
@@ -106,7 +124,7 @@ public class EmailService : IEmailService
                 await using var stream = File.Create(file);
                 await message.WriteToAsync(stream);
                 _logger.LogInformation("Email saved to outbox: {File}", file);
-                return;
+                return true;
             }
 
             var host = _config["Email:Host"] ?? "";
@@ -130,11 +148,13 @@ public class EmailService : IEmailService
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
             _logger.LogInformation("Email '{Subject}' sent", subject);
+            return true;
         }
         catch (Exception ex)
         {
             // Never let an email problem reach the customer or break the payment/sign-up that triggered it.
             _logger.LogError(ex, "Could not send email '{Subject}'", subject);
+            return false;
         }
     }
 

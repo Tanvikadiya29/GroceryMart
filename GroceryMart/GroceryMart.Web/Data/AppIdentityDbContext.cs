@@ -34,6 +34,8 @@ public class AppIdentityDbContext : IdentityDbContext<AppUser, IdentityRole, str
         builder.Entity<AppUser>().Property(u => u.UserName).HasColumnName("username");
         builder.Entity<AppUser>().Property(u => u.NormalizedUserName).HasColumnName("normalized_username");
 
+        builder.Entity<AppUser>().Property(u => u.Gender).HasConversion<short?>();   // the column is smallint
+
         builder.Entity<AppUser>().Property(u => u.RefreshTokenExpiry)
             .HasColumnType("timestamp without time zone");   // same Npgsql DateTime rule as created_at
 

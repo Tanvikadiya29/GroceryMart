@@ -33,7 +33,9 @@ public class CheckoutController : Controller
     {
         if (!ModelState.IsValid)
         {
-            form.Cart = (await _checkout.PrepareAsync(UserId, Owner)).Cart;     // the summary is rebuilt, never posted
+            var fresh = await _checkout.PrepareAsync(UserId, Owner);
+            form.Cart = fresh.Cart;                       // the summary and saved addresses are rebuilt, never posted
+            form.SavedAddresses = fresh.SavedAddresses;
             return GuardCart(form.Cart) ?? View("Index", form);
         }
 

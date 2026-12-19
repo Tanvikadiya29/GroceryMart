@@ -1,0 +1,15 @@
+@* Left menu shared by the profile pages. Pass the active section as the model: "profile" or "addresses". *@
+@model string
+@{
+    var isAdmin = User.IsInRole("Admin");
+    string Cls(string key) => "block rounded-lg px-3 py-2 text-sm font-medium transition " +
+        (Model == key ? "bg-primary-light text-primary" : "text-gray-700 hover:bg-primary-light hover:text-primary");
+}
+<nav aria-label="Profile" class="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-2 lg:flex-col">
+    <a asp-controller="Profile" asp-action="Index" class="@Cls("profile") whitespace-nowrap">My profile</a>
+    @if (!isAdmin)
+    {
+        <a asp-controller="Address" asp-action="Index" class="@Cls("addresses") whitespace-nowrap">Addresses</a>
+        <a asp-controller="MyOrders" asp-action="Index" class="@Cls("orders") whitespace-nowrap">My orders</a>
+    }
+</nav>

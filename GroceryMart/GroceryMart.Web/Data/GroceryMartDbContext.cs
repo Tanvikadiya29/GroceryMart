@@ -24,11 +24,15 @@ public partial class GroceryMartDbContext : DbContext
 
     public virtual DbSet<OrderTaxDetail> OrderTaxDetails { get; set; }
 
+    public virtual DbSet<OtpRequest> OtpRequests { get; set; }
+
     public virtual DbSet<PageView> PageViews { get; set; }
 
     public virtual DbSet<Product> Products { get; set; }
 
     public virtual DbSet<TaxConfig> TaxConfigs { get; set; }
+
+    public virtual DbSet<UserAddress> UserAddresses { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -247,6 +251,42 @@ public partial class GroceryMartDbContext : DbContext
                 .HasConstraintName("fk_order_tax_details_order");
         });
 
+        modelBuilder.Entity<OtpRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_otp_requests");
+
+            entity.ToTable("otp_requests");
+
+            entity.HasIndex(e => new { e.UserId, e.Purpose, e.CreatedAt }, "idx_otp_requests_user_purpose").IsDescending(false, false, true);
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Attempts)
+                .HasDefaultValue(0)
+                .HasColumnName("attempts");
+            entity.Property(e => e.CodeHash)
+                .HasMaxLength(100)
+                .HasColumnName("code_hash");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.ExpiresAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("expires_at");
+            entity.Property(e => e.IsUsed)
+                .HasDefaultValue(false)
+                .HasColumnName("is_used");
+            entity.Property(e => e.NewValue)
+                .HasMaxLength(256)
+                .HasColumnName("new_value");
+            entity.Property(e => e.Purpose).HasColumnName("purpose");
+            entity.Property(e => e.UserId)
+                .HasMaxLength(450)
+                .HasColumnName("user_id");
+        });
+
         modelBuilder.Entity<PageView>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("pk_page_views");
@@ -355,6 +395,50 @@ public partial class GroceryMartDbContext : DbContext
                 .HasForeignKey(d => d.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_tax_configs_category");
+        });
+
+        modelBuilder.Entity<UserAddress>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_user_addresses");
+
+            entity.ToTable("user_addresses");
+
+            entity.HasIndex(e => e.UserId, "idx_user_addresses_user_id");
+
+            entity.HasIndex(e => new { e.UserId, e.Type }, "ux_user_addresses_home_work")
+                .IsUnique()
+                .HasFilter("(type = ANY (ARRAY[0, 1]))");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AddressLine)
+                .HasMaxLength(500)
+                .HasColumnName("address_line");
+            entity.Property(e => e.City)
+                .HasMaxLength(100)
+                .HasColumnName("city");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.Label)
+                .HasMaxLength(50)
+                .HasColumnName("label");
+            entity.Property(e => e.Pincode)
+                .HasMaxLength(10)
+                .HasColumnName("pincode");
+            entity.Property(e => e.RecipientName)
+                .HasMaxLength(200)
+                .HasColumnName("recipient_name");
+            entity.Property(e => e.Type).HasColumnName("type");
+            entity.Property(e => e.UpdatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UserId)
+                .HasMaxLength(450)
+                .HasColumnName("user_id");
         });
 
         OnModelCreatingPartial(modelBuilder);

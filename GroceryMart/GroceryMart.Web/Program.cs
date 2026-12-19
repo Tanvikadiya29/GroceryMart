@@ -120,6 +120,11 @@ builder.Services.AddScoped<IReceiptService, ReceiptService>();
 
 // E-mail. Singleton is fine: it only needs configuration and logging, and it is sent in the background after the response.
 builder.Services.AddSingleton<IEmailService, EmailService>();
+builder.Services.AddScoped<IAddressRepository, AddressRepository>();
+builder.Services.AddScoped<IOtpRepository, OtpRepository>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 // Payments. Today: the FAKE gateway, which exists only for local testing, so it refuses to start anywhere else.
 // When Razorpay keys exist, add a RazorpayGateway class and switch this ONE line to it.

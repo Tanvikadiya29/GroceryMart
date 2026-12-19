@@ -1,0 +1,12 @@
+@model GroceryMart.Web.Models.ViewModels.AvatarModel
+@{
+    var initial = string.IsNullOrWhiteSpace(Model.Name) ? "?" : Model.Name.Trim()[0].ToString().ToUpperInvariant();
+}
+@if (!string.IsNullOrEmpty(Model.Photo))
+{
+    <img src="~/images/avatars/@Model.Photo" alt="" class="@Model.SizeClass shrink-0 rounded-full object-cover" />
+}
+else
+{
+    <span class="@Model.SizeClass flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-white" aria-hidden="true">@initial</span>
+}

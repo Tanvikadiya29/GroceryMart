@@ -15,22 +15,29 @@ public class CheckoutService : ICheckoutService
     private readonly ICartService _cart;
     private readonly IOrderRepository _orders;
     private readonly UserManager<AppUser> _users;
+    private readonly IAddressService _addresses;
 
-    public CheckoutService(ICartService cart, IOrderRepository orders, UserManager<AppUser> users)
+    public CheckoutService(ICartService cart, IOrderRepository orders, UserManager<AppUser> users, IAddressService addresses)
     {
         _cart = cart;
         _orders = orders;
         _users = users;
+        _addresses = addresses;
     }
 
     public async Task<CheckoutViewModel> PrepareAsync(string userId, CartOwner owner)
     {
         var user = await _users.FindByIdAsync(userId);
+        var saved = await _addresses.ListAsync(userId);
+
+        // Pre-fill from Home if there is one, else the first saved address, else the old single address on the profile.
+        var pick = saved.FirstOrDefault(a => a.Type == AddressType.Home) ?? saved.FirstOrDefault();
         return new CheckoutViewModel
         {
-            Address = user?.Address ?? "",
-            City = user?.City ?? "",
-            Pincode = user?.Pincode ?? "",
+            Address = pick?.AddressLine ?? user?.Address ?? "",
+            City = pick?.City ?? user?.City ?? "",
+            Pincode = pick?.Pincode ?? user?.Pincode ?? "",
+            SavedAddresses = saved,
             Cart = await _cart.GetCartAsync(owner)
         };
     }
@@ -83,14 +90,23 @@ public class CheckoutService : ICheckoutService
             return new PlaceOrderResult(false, "We could not place your order. Please try again.");
         }
 
-        // First order: remember the address on the profile so the next checkout is pre-filled.
-        var user = await _users.FindByIdAsync(userId);
-        if (user is not null && string.IsNullOrWhiteSpace(user.Address))
+        // Optional "save to my addresses" tick. A problem here never fails the order, which is already placed.
+        if (form.SaveToProfile)
         {
-            user.Address = order.ShippingAddress;
-            user.City = order.ShippingCity;
-            user.Pincode = order.ShippingPincode;
-            await _users.UpdateAsync(user);
+            var user = await _users.FindByIdAsync(userId);
+            var existing = await _addresses.ListAsync(userId);
+            var duplicate = existing.Any(a => a.AddressLine.Equals(order.ShippingAddress, StringComparison.OrdinalIgnoreCase)
+                                              && a.Pincode == order.ShippingPincode);
+            if (user is not null && !duplicate)
+            {
+                var type = Enum.IsDefined(form.SaveAs) ? form.SaveAs : AddressType.Other;
+                if (type != AddressType.Other && existing.Any(a => a.Type == type)) type = AddressType.Other;   // that slot is taken
+                await _addresses.SaveAsync(userId, new AddressFormViewModel
+                {
+                    Type = type, RecipientName = user.FullName, AddressLine = order.ShippingAddress,
+                    City = order.ShippingCity, Pincode = order.ShippingPincode
+                });
+            }
         }
 
         // The cart is NOT cleared here: that happens when payment succeeds (Step 9).

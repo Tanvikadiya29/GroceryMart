@@ -40,46 +40,40 @@
                 <a asp-controller="Home" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Home</a>
                 <a asp-controller="Product" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Shop</a>
 
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a asp-controller="AdminCategory" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Admin</a>
-                    }
-                    @if (!User.IsInRole("Admin"))
-                    {
-                        <a asp-controller="MyOrders" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">My orders</a>
-                    }
-                    <span class="px-3 text-sm text-gray-500">Hi, @User.Identity.Name</span>
-                    <form asp-controller="Account" asp-action="Logout" method="post">
-                        <button type="submit" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Logout</button>
-                    </form>
-                }
-                else
+                @* Signed-in users get the round avatar menu on the right instead (see <vc:user-menu />). *@
+                @if (User.Identity?.IsAuthenticated != true)
                 {
                     <a asp-controller="Account" asp-action="Login" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary">Login</a>
                     <a asp-controller="Account" asp-action="Register" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Sign up</a>
                 }
             </nav>
 
-            @* Admins manage the store; they do not shop, so they get no cart. *@
-            @if (!User.IsInRole("Admin"))
-            {
-            <a asp-controller="Cart" asp-action="Index" aria-label="Shopping cart"
-               class="relative ml-auto rounded-lg p-2 text-gray-700 transition hover:bg-primary-light hover:text-primary md:ml-0">
-                <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
-                <vc:cart-badge />
-            </a>
-            }
+            @* Right-hand group: cart, avatar menu, mobile menu button. *@
+            <div class="ml-auto flex items-center gap-1 md:ml-0">
+                @* Admins manage the store; they do not shop, so they get no cart. *@
+                @if (!User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Cart" asp-action="Index" aria-label="Shopping cart"
+                       class="relative rounded-lg p-2 text-gray-700 transition hover:bg-primary-light hover:text-primary">
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                        <vc:cart-badge />
+                    </a>
+                }
 
-            <button type="button" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false" aria-label="Toggle menu"
-                    class="@(User.IsInRole("Admin") ? "ml-auto " : "")rounded-lg p-2 text-gray-700 hover:bg-primary-light md:hidden">
-                <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-            </button>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <vc:user-menu />
+                }
+
+                <button type="button" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false" aria-label="Toggle menu"
+                        class="rounded-lg p-2 text-gray-700 hover:bg-primary-light md:hidden">
+                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <div id="mobile-menu" class="hidden border-t border-border bg-card px-4 pb-4 pt-3 md:hidden">
@@ -101,6 +95,7 @@
                     {
                         <a asp-controller="MyOrders" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-primary-light">My orders</a>
                     }
+                    <a asp-controller="Profile" asp-action="Index" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-primary-light">View profile</a>
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-primary-light">Logout</button>
                     </form>

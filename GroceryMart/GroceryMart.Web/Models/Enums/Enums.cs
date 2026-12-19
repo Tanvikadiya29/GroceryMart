@@ -46,3 +46,21 @@ public static class OrderStatusRules
         _ => "bg-gray-100 text-gray-700"
     };
 }
+
+// ----- Profile -----
+public enum Gender { Male = 0, Female = 1, Other = 2, PreferNotToSay = 3 }
+
+public enum AddressType { Home = 0, Work = 1, Other = 2 }
+
+public enum OtpPurpose { EmailChange = 0, MobileChange = 1 }
+
+public static class ProfileLabels
+{
+    public static string Label(this Gender g) => g switch
+    {
+        Gender.Male => "Male",
+        Gender.Female => "Female",
+        Gender.Other => "Other",
+        _ => "Prefer not to say"
+    };
+}

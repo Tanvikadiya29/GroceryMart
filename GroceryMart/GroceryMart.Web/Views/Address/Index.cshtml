@@ -1,0 +1,51 @@
+@model List<GroceryMart.Web.Models.ViewModels.AddressFormViewModel>
+@using GroceryMart.Web.Models.Enums
+@{
+    ViewData["Title"] = "My addresses";
+}
+
+<div class="container-page py-8">
+    <h1 class="mb-6 text-2xl font-bold">My account</h1>
+
+    <div class="grid gap-6 lg:grid-cols-4">
+        <div class="lg:col-span-1"><partial name="~/Views/Profile/_ProfileNav.cshtml" model='"addresses"' /></div>
+
+        <section class="lg:col-span-3">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-lg font-semibold">Saved addresses</h2>
+                <a asp-action="Add" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Add address</a>
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-gray-600">
+                    You have no saved addresses yet. Add one so checkout is quicker.
+                </div>
+            }
+            else
+            {
+                <div class="grid gap-4 sm:grid-cols-2">
+                    @foreach (var a in Model)
+                    {
+                        <article class="flex flex-col rounded-xl border border-border bg-card p-4">
+                            <div class="mb-2 flex items-center gap-2">
+                                <span class="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-semibold text-primary">@a.Type</span>
+                                @if (!string.IsNullOrEmpty(a.Label)) { <span class="truncate text-sm font-medium">@a.Label</span> }
+                            </div>
+                            <p class="text-sm font-semibold">@a.RecipientName</p>
+                            <p class="mt-1 text-sm text-gray-600">@a.AddressLine</p>
+                            <p class="text-sm text-gray-600">@a.City - @a.Pincode</p>
+                            <div class="mt-4 flex gap-4 border-t border-border pt-3 text-sm">
+                                <a asp-action="Edit" asp-route-id="@a.Id" class="font-medium text-primary hover:underline">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Delete this address?');">
+                                    <button type="submit" class="font-medium text-danger hover:underline">Delete</button>
+                                </form>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+            <p class="mt-4 text-xs text-gray-500">You can keep one Home and one Work address, and as many Other addresses as you like.</p>
+        </section>
+    </div>
+</div>

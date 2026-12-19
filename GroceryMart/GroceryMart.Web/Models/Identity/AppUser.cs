@@ -10,6 +10,9 @@ public class AppUser : IdentityUser
     public string? Address { get; set; }
     public string? City { get; set; }
     public string? Pincode { get; set; }
+    public string? ProfilePhoto { get; set; }          // file name inside wwwroot/images/avatars
+    public DateOnly? DateOfBirth { get; set; }
+    public Models.Enums.Gender? Gender { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
 

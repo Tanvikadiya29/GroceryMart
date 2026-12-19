@@ -1,0 +1,38 @@
+@model GroceryMart.Web.Models.ViewModels.VerifyOtpViewModel
+@using GroceryMart.Web.Models.Enums
+@{
+    var isEmail = Model.Purpose == OtpPurpose.EmailChange;
+    var kind = isEmail ? "email" : "mobile";
+    ViewData["Title"] = "Enter the code";
+    const string input = "w-full rounded-lg border border-border px-3 py-3 text-center text-2xl font-semibold tracking-[0.5em] focus:border-primary focus:outline-none";
+}
+
+<div class="container-page py-8">
+    <div class="mx-auto max-w-lg rounded-xl border border-border bg-card p-6">
+        <h1 class="text-xl font-bold">Enter the 6-digit code</h1>
+        <p class="mt-2 text-sm text-gray-600">
+            We emailed a code to <strong>@Model.SentTo</strong> to confirm your new @(isEmail ? "email address" : "mobile number")
+            <strong>@(isEmail ? Model.NewValue : "+91 " + Model.NewValue)</strong>. It is valid for 10 minutes.
+        </p>
+
+        <form asp-action="Verify" asp-route-kind="@kind" method="post" class="mt-5 space-y-4" novalidate>
+            <div>
+                <label for="Code" class="sr-only">6-digit code</label>
+                <input asp-for="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus placeholder="------" class="@input" />
+                <span asp-validation-for="Code" class="text-sm text-danger"></span>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-2.5 font-semibold text-white transition hover:bg-primary-dark">Verify and save</button>
+                <a asp-action="Index" class="rounded-lg border border-border px-6 py-2.5 font-semibold text-gray-700 transition hover:bg-surface">Cancel</a>
+            </div>
+        </form>
+
+        <form asp-action="Resend" asp-route-kind="@kind" method="post" class="mt-4 text-sm text-gray-600">
+            Did not get it? <button type="submit" class="font-medium text-primary hover:underline">Send a new code</button> (you can ask once a minute). Check your spam folder too.
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

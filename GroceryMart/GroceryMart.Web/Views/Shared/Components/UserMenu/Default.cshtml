@@ -1,0 +1,37 @@
+@model GroceryMart.Web.Models.Identity.AppUser
+@{
+    var isAdmin = User.IsInRole("Admin");
+    var small = new GroceryMart.Web.Models.ViewModels.AvatarModel(Model.ProfilePhoto, Model.FullName, "h-9 w-9 text-sm");
+    var medium = new GroceryMart.Web.Models.ViewModels.AvatarModel(Model.ProfilePhoto, Model.FullName, "h-10 w-10");
+    const string item = "block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 transition hover:bg-primary-light hover:text-primary";
+}
+<div class="relative" data-dropdown>
+    <button type="button" data-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="Account menu"
+            class="flex rounded-full ring-2 ring-transparent transition hover:ring-primary/40 focus:outline-none focus-visible:ring-primary">
+        <partial name="_Avatar" model="small" />
+    </button>
+
+    <div data-dropdown-menu role="menu" class="absolute right-0 top-full z-50 mt-2 hidden w-64 rounded-xl border border-border bg-card p-2 shadow-lg">
+        <div class="flex items-center gap-3 border-b border-border px-3 pb-3 pt-2">
+            <partial name="_Avatar" model="medium" />
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold">@Model.FullName</p>
+                <p class="truncate text-xs text-gray-500">@Model.Email</p>
+            </div>
+        </div>
+        <div class="mt-2 space-y-0.5">
+            <a asp-controller="Profile" asp-action="Index" role="menuitem" class="@item">View profile</a>
+            @if (isAdmin)
+            {
+                <a asp-controller="AdminCategory" asp-action="Index" role="menuitem" class="@item">Admin panel</a>
+            }
+            else
+            {
+                <a asp-controller="MyOrders" asp-action="Index" role="menuitem" class="@item">My orders</a>
+            }
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" role="menuitem" class="@item">Logout</button>
+            </form>
+        </div>
+    </div>
+</div>

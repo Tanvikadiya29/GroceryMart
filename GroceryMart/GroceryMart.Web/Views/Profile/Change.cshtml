@@ -1,0 +1,45 @@
+@model GroceryMart.Web.Models.ViewModels.ChangeContactViewModel
+@using GroceryMart.Web.Models.Enums
+@{
+    var isEmail = Model.Purpose == OtpPurpose.EmailChange;
+    var kind = isEmail ? "email" : "mobile";
+    ViewData["Title"] = isEmail ? "Change email" : (string.IsNullOrEmpty(Model.CurrentValue) ? "Add mobile number" : "Change mobile number");
+    const string input = "w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none";
+}
+
+<div class="container-page py-8">
+    <div class="mx-auto max-w-lg rounded-xl border border-border bg-card p-6">
+        <h1 class="text-xl font-bold">@ViewData["Title"]</h1>
+        <p class="mt-2 text-sm text-gray-600">
+            @if (isEmail)
+            {
+                <text>We will email a 6-digit code to the <strong>new</strong> address to confirm it is yours.</text>
+            }
+            else
+            {
+                <text>We will email a 6-digit code to your current email address to confirm the change.</text>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(Model.CurrentValue))
+        {
+            <p class="mt-3 text-sm text-gray-500">Current: <span class="font-medium text-gray-700">@(isEmail ? Model.CurrentValue : "+91 " + Model.CurrentValue)</span></p>
+        }
+
+        <form asp-action="Change" asp-route-kind="@kind" method="post" class="mt-5 space-y-4" novalidate>
+            <div>
+                <label for="NewValue" class="mb-1 block text-sm font-medium">@(isEmail ? "New email address" : "New mobile number")</label>
+                <input asp-for="NewValue" type="@(isEmail ? "email" : "tel")" inputmode="@(isEmail ? "email" : "numeric")"
+                       autocomplete="@(isEmail ? "email" : "tel-national")" placeholder="@(isEmail ? "name@example.com" : "10-digit number, e.g. 9876543210")" class="@input" />
+                <span asp-validation-for="NewValue" class="text-sm text-danger"></span>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-2.5 font-semibold text-white transition hover:bg-primary-dark">Send code</button>
+                <a asp-action="Index" class="rounded-lg border border-border px-6 py-2.5 font-semibold text-gray-700 transition hover:bg-surface">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -12,6 +12,28 @@
             <h2 class="font-semibold">Delivery address</h2>
             <div asp-validation-summary="ModelOnly" class="text-sm text-danger"></div>
 
+            @if (Model.SavedAddresses.Count > 0)
+            {
+                <fieldset>
+                    <legend class="mb-2 text-sm font-medium">Choose a saved address</legend>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        @foreach (var a in Model.SavedAddresses)
+                        {
+                            <label class="flex cursor-pointer gap-3 rounded-lg border border-border p-3 text-sm transition hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-light">
+                                <input type="radio" name="saved-address" class="mt-1 text-primary"
+                                       data-address="@a.AddressLine" data-city="@a.City" data-pincode="@a.Pincode"
+                                       checked="@(a.AddressLine == Model.Address && a.Pincode == Model.Pincode)" />
+                                <span class="min-w-0">
+                                    <span class="font-semibold">@a.Type@(string.IsNullOrEmpty(a.Label) ? "" : " · " + a.Label)</span><br />
+                                    <span class="text-gray-600">@a.RecipientName, @a.AddressLine, @a.City - @a.Pincode</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">Picking one fills the form below. You can still edit it for this order. <a asp-controller="Address" asp-action="Index" class="font-medium text-primary hover:underline">Manage addresses</a></p>
+                </fieldset>
+            }
+
             <div>
                 <label asp-for="Address" class="mb-1 block text-sm font-medium"></label>
                 <textarea asp-for="Address" rows="3" class="@input" placeholder="House no., street, area"></textarea>
@@ -28,6 +50,21 @@
                     <input asp-for="Pincode" inputmode="numeric" maxlength="6" class="@input" />
                     <span asp-validation-for="Pincode" class="text-sm text-danger"></span>
                 </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <label class="inline-flex items-center gap-2">
+                    <input type="checkbox" name="SaveToProfile" value="true" class="h-4 w-4 rounded border-border text-primary" /> Save this address to my addresses as
+                </label>
+                @{
+                    var hasHome = Model.SavedAddresses.Any(a => a.Type == GroceryMart.Web.Models.Enums.AddressType.Home);
+                    var hasWork = Model.SavedAddresses.Any(a => a.Type == GroceryMart.Web.Models.Enums.AddressType.Work);
+                }
+                <select name="SaveAs" aria-label="Address type" class="rounded-lg border border-border px-2 py-1">
+                    <option value="0" disabled="@hasHome">Home</option>
+                    <option value="1" disabled="@hasWork">Work</option>
+                    <option value="2" selected>Other</option>
+                </select>
             </div>
 
             <p class="rounded-lg bg-primary-light p-3 text-xs text-primary-dark">
@@ -66,4 +103,14 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Picking a saved address copies it into the three form fields (they are still what gets posted).
+        document.querySelectorAll('input[name="saved-address"]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                document.getElementById('Address').value = r.dataset.address;
+                document.getElementById('City').value = r.dataset.city;
+                document.getElementById('Pincode').value = r.dataset.pincode;
+            });
+        });
+    </script>
 }
