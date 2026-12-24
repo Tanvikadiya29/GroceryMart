@@ -14,6 +14,9 @@ public interface IPaymentService
     // Called when the gateway reports a payment. Verifies the signature, then marks Paid + takes stock + empties the cart.
     Task<ServiceResult> ConfirmAsync(string userId, int orderId, string gatewayOrderId, string paymentId, string signature);
 
+    // The wallet covered the WHOLE total, so there is no gateway step: confirm and finish the order.
+    Task<ServiceResult> ConfirmWalletOnlyAsync(string userId, int orderId);
+
     Task<bool> CancelAsync(string userId, int orderId);
 }
 

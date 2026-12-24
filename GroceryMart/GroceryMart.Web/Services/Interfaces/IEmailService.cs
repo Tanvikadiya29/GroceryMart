@@ -17,4 +17,10 @@ public interface IEmailService
 
     // Security notice to the OLD address after the e-mail was changed. Fire-and-forget like the others.
     Task SendEmailChangedNoticeAsync(string oldEmail, string fullName, string newEmail);
+
+    // Store cancelled the order. refunded > 0 means the money was added to the customer's wallet. Fire-and-forget.
+    Task SendOrderCancelledEmailAsync(string toEmail, string fullName, string orderNumber, string? reason, decimal refunded);
+
+    // The delivery agent marked the order delivered. Fire-and-forget.
+    Task SendOrderDeliveredEmailAsync(string toEmail, string fullName, string orderNumber, string? agentName);
 }

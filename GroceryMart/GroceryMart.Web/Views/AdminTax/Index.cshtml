@@ -49,7 +49,7 @@
                                 <button type="submit" class="font-medium text-gray-600 hover:underline">@(t.IsActive ? "Turn off" : "Turn on")</button>
                             </form>
                             <form asp-action="Delete" asp-route-id="@t.Id" method="post"
-                                  onsubmit="return confirm('Delete the tax &quot;@t.Name&quot;? Past orders are not affected.');">
+                                  data-confirm="Delete the tax &quot;@t.Name&quot;? Past orders are not affected." data-confirm-title="Delete tax" data-confirm-button="Delete" data-confirm-tone="danger">
                                 <button type="submit" class="font-medium text-danger hover:underline">Delete</button>
                             </form>
                         </div>

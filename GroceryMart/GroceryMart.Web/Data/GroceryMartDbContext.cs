@@ -22,6 +22,10 @@ public partial class GroceryMartDbContext : DbContext
 
     public virtual DbSet<OrderItem> OrderItems { get; set; }
 
+    public virtual DbSet<OrderReview> OrderReviews { get; set; }
+
+    public virtual DbSet<OrderReviewItem> OrderReviewItems { get; set; }
+
     public virtual DbSet<OrderTaxDetail> OrderTaxDetails { get; set; }
 
     public virtual DbSet<OtpRequest> OtpRequests { get; set; }
@@ -33,6 +37,8 @@ public partial class GroceryMartDbContext : DbContext
     public virtual DbSet<TaxConfig> TaxConfigs { get; set; }
 
     public virtual DbSet<UserAddress> UserAddresses { get; set; }
+
+    public virtual DbSet<WalletTransaction> WalletTransactions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -133,6 +139,8 @@ public partial class GroceryMartDbContext : DbContext
 
             entity.ToTable("orders");
 
+            entity.HasIndex(e => new { e.DeliveryAgentId, e.Status }, "idx_orders_delivery_agent");
+
             entity.HasIndex(e => e.RazorpayOrderId, "idx_orders_razorpay_order_id");
 
             entity.HasIndex(e => e.Status, "idx_orders_status");
@@ -142,6 +150,18 @@ public partial class GroceryMartDbContext : DbContext
             entity.HasIndex(e => e.OrderNumber, "uq_orders_order_number").IsUnique();
 
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CancelReason)
+                .HasMaxLength(300)
+                .HasColumnName("cancel_reason");
+            entity.Property(e => e.CancelledAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("cancelled_at");
+            entity.Property(e => e.DeliveredAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("delivered_at");
+            entity.Property(e => e.DeliveryAgentId)
+                .HasMaxLength(450)
+                .HasColumnName("delivery_agent_id");
             entity.Property(e => e.GrandTotal)
                 .HasPrecision(10, 2)
                 .HasColumnName("grand_total");
@@ -189,6 +209,9 @@ public partial class GroceryMartDbContext : DbContext
             entity.Property(e => e.UserId)
                 .HasMaxLength(450)
                 .HasColumnName("user_id");
+            entity.Property(e => e.WalletUsed)
+                .HasPrecision(12, 2)
+                .HasColumnName("wallet_used");
         });
 
         modelBuilder.Entity<OrderItem>(entity =>
@@ -224,6 +247,71 @@ public partial class GroceryMartDbContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_order_items_product");
+        });
+
+        modelBuilder.Entity<OrderReview>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_order_reviews");
+
+            entity.ToTable("order_reviews");
+
+            entity.HasIndex(e => new { e.OverallRating, e.CreatedAt }, "idx_order_reviews_best")
+                .IsDescending()
+                .HasFilter("((is_hidden = false) AND (comment IS NOT NULL))");
+
+            entity.HasIndex(e => e.OrderId, "uq_order_reviews_order").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Comment)
+                .HasMaxLength(500)
+                .HasColumnName("comment");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.DeliveryRating).HasColumnName("delivery_rating");
+            entity.Property(e => e.IsHidden)
+                .HasDefaultValue(false)
+                .HasColumnName("is_hidden");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.OverallRating)
+                .HasPrecision(3, 2)
+                .HasColumnName("overall_rating");
+            entity.Property(e => e.UserId)
+                .HasMaxLength(450)
+                .HasColumnName("user_id");
+
+            entity.HasOne(d => d.Order).WithOne(p => p.OrderReview)
+                .HasForeignKey<OrderReview>(d => d.OrderId)
+                .HasConstraintName("fk_order_reviews_order");
+        });
+
+        modelBuilder.Entity<OrderReviewItem>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_order_review_items");
+
+            entity.ToTable("order_review_items");
+
+            entity.HasIndex(e => e.ProductId, "idx_order_review_items_product");
+
+            entity.HasIndex(e => new { e.ReviewId, e.ProductId }, "uq_order_review_items").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.Rating).HasColumnName("rating");
+            entity.Property(e => e.ReviewId).HasColumnName("review_id");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.OrderReviewItems)
+                .HasForeignKey(d => d.ProductId)
+                .HasConstraintName("fk_order_review_items_product");
+
+            entity.HasOne(d => d.Review).WithMany(p => p.OrderReviewItems)
+                .HasForeignKey(d => d.ReviewId)
+                .HasConstraintName("fk_order_review_items_review");
         });
 
         modelBuilder.Entity<OrderTaxDetail>(entity =>
@@ -439,6 +527,47 @@ public partial class GroceryMartDbContext : DbContext
             entity.Property(e => e.UserId)
                 .HasMaxLength(450)
                 .HasColumnName("user_id");
+        });
+
+        modelBuilder.Entity<WalletTransaction>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_wallet_transactions");
+
+            entity.ToTable("wallet_transactions");
+
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt }, "idx_wallet_transactions_user").IsDescending(false, true);
+
+            entity.HasIndex(e => e.OrderId, "ux_wallet_one_refund_per_order")
+                .IsUnique()
+                .HasFilter("((type = 0) AND (order_id IS NOT NULL))");
+
+            entity.HasIndex(e => e.OrderId, "ux_wallet_one_spend_per_order")
+                .IsUnique()
+                .HasFilter("((type = 1) AND (order_id IS NOT NULL))");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.Note)
+                .HasMaxLength(300)
+                .HasColumnName("note");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.Type).HasColumnName("type");
+            entity.Property(e => e.UserId)
+                .HasMaxLength(450)
+                .HasColumnName("user_id");
+
+            entity.HasOne(d => d.Order).WithOne(p => p.WalletTransaction)
+                .HasForeignKey<WalletTransaction>(d => d.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_wallet_transactions_order");
         });
 
         OnModelCreatingPartial(modelBuilder);

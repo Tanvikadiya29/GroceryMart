@@ -36,6 +36,7 @@ public class CheckoutController : Controller
             var fresh = await _checkout.PrepareAsync(UserId, Owner);
             form.Cart = fresh.Cart;                       // the summary and saved addresses are rebuilt, never posted
             form.SavedAddresses = fresh.SavedAddresses;
+            form.WalletBalance = fresh.WalletBalance;
             return GuardCart(form.Cart) ?? View("Index", form);
         }
 

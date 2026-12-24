@@ -38,4 +38,35 @@ public class AdminOrderController : Controller
         TempData["ToastType"] = result.Succeeded ? "success" : "error";
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    [HttpPost("{id:int}/Cancel"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string? reason)
+    {
+        var result = await _orders.CancelAsync(id, reason);
+        if (result.Error == "Order not found.") return NotFound();
+
+        TempData["Toast"] = result.Error ?? "Order cancelled.";
+        TempData["ToastType"] = result.Succeeded ? "success" : "error";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("{id:int}/Ship"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ship(int id, string? agentId)
+    {
+        var result = await _orders.ShipAsync(id, agentId ?? "");
+        if (result.Error == "Order not found.") return NotFound();
+        TempData["Toast"] = result.Succeeded ? "Order shipped and assigned to the delivery agent." : result.Error;
+        TempData["ToastType"] = result.Succeeded ? "success" : "error";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("{id:int}/Reassign"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reassign(int id, string? agentId)
+    {
+        var result = await _orders.ReassignAsync(id, agentId ?? "");
+        if (result.Error == "Order not found.") return NotFound();
+        TempData["Toast"] = result.Succeeded ? "Order given to the new delivery agent." : result.Error;
+        TempData["ToastType"] = result.Succeeded ? "success" : "error";
+        return RedirectToAction(nameof(Details), new { id });
+    }
 }

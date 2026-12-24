@@ -1,4 +1,5 @@
 using GroceryMart.Web.Data;
+using GroceryMart.Web.Models.Entities;
 using GroceryMart.Web.Models.Enums;
 using GroceryMart.Web.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -62,9 +63,32 @@ public class PaymentRepository : IPaymentRepository
         return new MarkPaidResult(true);
     }
 
-    public async Task<bool> CancelPendingAsync(int orderId, string userId) =>
-        await _db.Orders.Where(o => o.Id == orderId && o.UserId == userId && o.Status == (int)OrderStatus.PaymentInitiated)
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, (int)OrderStatus.Cancelled).SetProperty(o => o.UpdatedAt, Now())) > 0;
+    public async Task<bool> CancelPendingAsync(int orderId, string userId)
+    {
+        var order = await _db.Orders.AsNoTracking().Where(o => o.Id == orderId && o.UserId == userId)
+            .Select(o => new { o.WalletUsed, o.OrderNumber }).FirstOrDefaultAsync();
+        if (order is null) return false;
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var now = Now();
+        var changed = await _db.Orders.Where(o => o.Id == orderId && o.UserId == userId && o.Status == (int)OrderStatus.PaymentInitiated)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, (int)OrderStatus.Cancelled)
+                .SetProperty(o => o.CancelReason, "Cancelled by you before payment")
+                .SetProperty(o => o.CancelledAt, now).SetProperty(o => o.UpdatedAt, now));
+        if (changed == 0) return false;
+
+        if (order.WalletUsed > 0)      // give back the wallet money that was held for this order
+        {
+            _db.WalletTransactions.Add(new WalletTransaction
+            {
+                UserId = userId, Amount = order.WalletUsed, Type = (int)WalletTransactionType.Refund, OrderId = orderId,
+                Note = $"Wallet money returned for cancelled order {order.OrderNumber}", CreatedAt = now
+            });
+            await _db.SaveChangesAsync();
+        }
+        await tx.CommitAsync();
+        return true;
+    }
 
     public Task SetReceiptPathAsync(int orderId, string relativePath) =>
         _db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.ReceiptPath, relativePath));

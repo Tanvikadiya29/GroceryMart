@@ -11,4 +11,12 @@ public interface IAdminOrderService
 
     // Moves the order to newStatus if the rules allow it (see OrderStatusRules).
     Task<ServiceResult> UpdateStatusAsync(int id, OrderStatus newStatus);
+
+    // Admin cancel (until Processing). A paid order is refunded to the customer's wallet and its stock restored.
+    Task<ServiceResult> CancelAsync(int id, string? reason);
+
+    // Processing -> Shipped with a delivery agent. Only the agent can then mark it delivered.
+    Task<ServiceResult> ShipAsync(int id, string agentId);
+    // A shipped order moves to another (active) agent.
+    Task<ServiceResult> ReassignAsync(int id, string agentId);
 }

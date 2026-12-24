@@ -1,0 +1,53 @@
+@model GroceryMart.Web.Models.ViewModels.WalletViewModel
+@{
+    ViewData["Title"] = "My wallet";
+}
+
+<div class="container-page py-8">
+    <h1 class="mb-6 text-2xl font-bold">My account</h1>
+
+    <div class="grid gap-6 lg:grid-cols-4">
+        <div class="lg:col-span-1"><partial name="~/Views/Profile/_ProfileNav.cshtml" model='"wallet"' /></div>
+
+        <section class="space-y-4 lg:col-span-3">
+            <div class="rounded-xl border border-border bg-card p-6">
+                <p class="text-sm text-gray-500">Wallet balance</p>
+                <p class="mt-1 text-3xl font-bold text-primary">₹@Model.Balance.ToString("N2")</p>
+                <p class="mt-2 text-xs text-gray-500">Refunds for orders cancelled by the store after payment are added here.</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+                @if (Model.Entries.Count == 0)
+                {
+                    <p class="p-6 text-center text-sm text-gray-600">No wallet activity yet.</p>
+                }
+                else
+                {
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+                            <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Details</th><th class="px-4 py-3 text-right">Amount</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in Model.Entries)
+                            {
+                                <tr class="border-b border-border last:border-0">
+                                    <td class="whitespace-nowrap px-4 py-3 text-gray-600">@e.Date.ToString("dd MMM yyyy, HH:mm")</td>
+                                    <td class="px-4 py-3">
+                                        @e.Note
+                                        @if (e.OrderId is not null)
+                                        {
+                                            <a asp-controller="MyOrders" asp-action="Details" asp-route-id="@e.OrderId" class="ml-1 font-medium text-primary hover:underline">View order</a>
+                                        }
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right font-semibold @(e.Amount >= 0 ? "text-primary" : "text-danger")">
+                                        @(e.Amount >= 0 ? "+" : "−")₹@Math.Abs(e.Amount).ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </section>
+    </div>
+</div>

@@ -53,6 +53,11 @@
             <div class="mt-2 flex justify-between border-t border-border pt-3 text-base font-semibold">
                 <span>Grand total</span><span>₹@Model.GrandTotal.ToString("N2")</span>
             </div>
+            @if (Model.WalletUsed > 0)
+            {
+                <div class="flex justify-between py-1 text-primary"><span>Paid from wallet</span><span>−₹@Model.WalletUsed.ToString("N2")</span></div>
+                <div class="flex justify-between py-1"><span class="text-gray-600">Paid by card</span><span>₹@Model.PaidByCard.ToString("N2")</span></div>
+            }
         </div>
     </div>
 
@@ -73,13 +78,48 @@
 
         <div class="rounded-xl border border-border bg-card p-4 text-sm">
             <h2 class="mb-3 font-semibold">Update status</h2>
+            @if (Model.CanShip)
+            {
+                <form asp-action="Ship" asp-route-id="@Model.Id" method="post" class="mb-4 space-y-2 border-b border-border pb-4">
+                    <label for="shipAgent" class="block text-xs font-medium text-gray-600">Ship with delivery agent</label>
+                    @if (Model.Agents.Count == 0)
+                    {
+                        <p class="text-xs text-danger">No active delivery agent yet. <a asp-controller="AdminDeliveryAgent" asp-action="Index" class="font-semibold underline">Add one</a> first.</p>
+                    }
+                    else
+                    {
+                        <select id="shipAgent" name="agentId" required class="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none">
+                            <option value="">Choose an agent...</option>
+                            @foreach (var a in Model.Agents) { <option value="@a.Id">@a.Name</option> }
+                        </select>
+                        <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Mark shipped</button>
+                    }
+                </form>
+            }
+            else if (Model.Status == OrderStatus.Shipped)
+            {
+                <div class="mb-4 space-y-2 border-b border-border pb-4">
+                    <p class="text-xs text-gray-600">With delivery agent: <strong>@(Model.DeliveryAgentName ?? "(none assigned)")</strong>. Only the agent can mark it delivered.</p>
+                    <form asp-action="Reassign" asp-route-id="@Model.Id" method="post" class="flex flex-wrap gap-2">
+                        <select name="agentId" required aria-label="Another delivery agent" class="rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none">
+                            <option value="">@(Model.DeliveryAgentName is null ? "Assign an agent..." : "Give to another agent...")</option>
+                            @foreach (var a in Model.Agents.Where(x => x.Id != Model.DeliveryAgentId)) { <option value="@a.Id">@a.Name</option> }
+                        </select>
+                        <button type="submit" class="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">@(Model.DeliveryAgentName is null ? "Assign" : "Reassign")</button>
+                    </form>
+                </div>
+            }
+            else if (Model.Status == OrderStatus.Delivered)
+            {
+                <p class="mb-4 border-b border-border pb-4 text-xs text-gray-600">Delivered@(Model.DeliveryAgentName is null ? "" : " by " + Model.DeliveryAgentName)@(Model.DeliveredAt is null ? "" : " on " + Model.DeliveredAt.Value.ToString("dd MMM yyyy, HH:mm")).</p>
+            }
             @if (Model.NextStatuses.Any())
             {
                 <div class="flex flex-wrap gap-2">
                     @foreach (var next in Model.NextStatuses)
                     {
                         <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post"
-                              onsubmit="@(next == OrderStatus.Cancelled ? "return confirm('Cancel this order? This cannot be undone.');" : "return true;")">
+                              >
                             <input type="hidden" name="newStatus" value="@next" />
                             <button type="submit"
                                     class="@(next == OrderStatus.Cancelled ? "border border-danger text-danger hover:bg-red-50" : "bg-primary text-white hover:bg-primary-dark") rounded-lg px-4 py-2 text-sm font-semibold transition">
@@ -91,7 +131,30 @@
             }
             else
             {
-                <p class="text-gray-500">This order is @Model.Status.Label().ToLower() and can no longer be changed.</p>
+                @if (!Model.CanShip && Model.Status != OrderStatus.Shipped) { <p class="text-gray-500">This order is @Model.Status.Label().ToLower() and can no longer be changed.</p> }
+            }
+
+            @if (Model.CanAdminCancel)
+            {
+                <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-4 space-y-2 border-t border-border pt-4"
+                      data-confirm="@(Model.Status != OrderStatus.PaymentInitiated ? "The customer will be refunded to their wallet and the stock restored. This cannot be undone." : "This cannot be undone.")" data-confirm-title="Cancel this order?" data-confirm-button="Yes, cancel order" data-confirm-tone="danger">
+                    <label for="reason" class="block text-xs font-medium text-gray-600">Cancel reason (optional, shown to the customer)</label>
+                    <input id="reason" name="reason" maxlength="300" class="w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+                    <button type="submit" class="rounded-lg border border-danger px-4 py-2 text-sm font-semibold text-danger transition hover:bg-red-50">
+                        Cancel order@(Model.Status != OrderStatus.PaymentInitiated ? " and refund to wallet" : "")
+                    </button>
+                </form>
+            }
+            else if (Model.Status == OrderStatus.Shipped)
+            {
+                <p class="mt-4 border-t border-border pt-4 text-xs text-gray-500">A shipped order can no longer be cancelled.</p>
+            }
+            else if (Model.Status == OrderStatus.Cancelled)
+            {
+                <div class="mt-4 space-y-1 border-t border-border pt-4 text-xs text-gray-600">
+                    @if (!string.IsNullOrEmpty(Model.CancelReason)) { <p>Reason: @Model.CancelReason</p> }
+                    @if (Model.RefundedToWallet > 0) { <p class="font-semibold text-primary">₹@Model.RefundedToWallet.ToString("N2") refunded to the customer's wallet.</p> }
+                </div>
             }
         </div>
     </div>

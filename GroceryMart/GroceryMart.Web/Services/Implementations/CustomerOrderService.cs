@@ -14,11 +14,15 @@ public class CustomerOrderService : ICustomerOrderService
 {
     private readonly IOrderRepository _orders;
     private readonly UserManager<AppUser> _users;
+    private readonly IWalletRepository _wallet;
+    private readonly IReviewService _reviews;
 
-    public CustomerOrderService(IOrderRepository orders, UserManager<AppUser> users)
+    public CustomerOrderService(IOrderRepository orders, UserManager<AppUser> users, IWalletRepository wallet, IReviewService reviews)
     {
         _orders = orders;
         _users = users;
+        _wallet = wallet;
+        _reviews = reviews;
     }
 
     public async Task<MyOrderListViewModel> GetListAsync(string userId, int page, int pageSize)
@@ -63,7 +67,14 @@ public class CustomerOrderService : ICustomerOrderService
             SubTotal = o.SubTotal,
             TaxTotal = o.TaxTotal,
             GrandTotal = o.GrandTotal,
-            RazorpayPaymentId = o.RazorpayPaymentId
+            WalletUsed = o.WalletUsed,
+            RazorpayPaymentId = o.RazorpayPaymentId,
+            Review = (OrderStatus)o.Status == OrderStatus.Delivered ? await _reviews.GetSummaryAsync(o.Id) : null,
+            DeliveredAt = o.DeliveredAt,
+            DeliveryAgentName = o.DeliveryAgentId is null ? null : (await _users.FindByIdAsync(o.DeliveryAgentId))?.FullName,
+            CancelReason = o.CancelReason,
+            CancelledAt = o.CancelledAt,
+            RefundedToWallet = (OrderStatus)o.Status == OrderStatus.Cancelled ? await _wallet.GetRefundForOrderAsync(o.Id) : 0m
         };
     }
 }

@@ -108,6 +108,11 @@ public class ReceiptService : IReceiptService
                         r.RelativeItem().Text("Grand total").Bold();
                         r.ConstantItem(90).AlignRight().Text(Money(model.GrandTotal)).Bold();
                     });
+                    if (model.WalletUsed > 0)
+                    {
+                        c.Item().Row(r => { r.RelativeItem().Text("Paid from wallet"); r.ConstantItem(90).AlignRight().Text("-" + Money(model.WalletUsed)); });
+                        c.Item().Row(r => { r.RelativeItem().Text("Paid by card"); r.ConstantItem(90).AlignRight().Text(Money(model.PaidByCard)); });
+                    }
                 });
             });
 

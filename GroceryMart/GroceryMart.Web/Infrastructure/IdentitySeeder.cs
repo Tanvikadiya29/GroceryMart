@@ -15,7 +15,7 @@ public static class IdentitySeeder
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("IdentitySeeder");
 
-        foreach (var role in new[] { AppRoles.Admin, AppRoles.Customer })
+        foreach (var role in new[] { AppRoles.Admin, AppRoles.Customer, AppRoles.DeliveryAgent })
             if (!await roles.RoleExistsAsync(role))
                 await roles.CreateAsync(new IdentityRole(role));
 

@@ -11,20 +11,61 @@
         <span class="rounded-full px-3 py-1 text-xs font-semibold @Model.Status.BadgeClass()">@Model.Status.Label()</span>
     </div>
     <p class="mt-1 text-sm text-gray-500">Placed @Model.PlacedAt.ToString("dd MMM yyyy, HH:mm")</p>
+    @if (Model.Status == OrderStatus.Shipped && Model.DeliveryAgentName is not null) { <p class="mt-1 text-sm text-gray-600">On its way with <strong>@Model.DeliveryAgentName</strong>.</p> }
+    @if (Model.Status == OrderStatus.Delivered && Model.DeliveredAt is not null) { <p class="mt-1 text-sm text-gray-600">Delivered @Model.DeliveredAt.Value.ToString("dd MMM yyyy, HH:mm")@(Model.DeliveryAgentName is null ? "" : " by " + Model.DeliveryAgentName).</p> }
 
     @if (Model.Status == OrderStatus.PaymentInitiated)
     {
         <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-4 text-sm text-warning">
             <span class="flex-1">This order is waiting for payment.</span>
             <a asp-controller="Payment" asp-action="Pay" asp-route-orderId="@Model.Id" class="rounded-lg bg-primary px-4 py-2 font-semibold text-white transition hover:bg-primary-dark">Pay now</a>
-            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Cancel this order?');">
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="This order will be cancelled. You have not paid for it, so nothing is charged." data-confirm-title="Cancel order" data-confirm-button="Yes, cancel order" data-confirm-tone="danger">
                 <button type="submit" class="rounded-lg border border-danger px-4 py-2 font-semibold text-danger transition hover:bg-red-50">Cancel order</button>
             </form>
         </div>
     }
-    else if (Model.Status != OrderStatus.Cancelled)
+    else if (Model.Status == OrderStatus.Cancelled)
     {
-        <a asp-action="Receipt" asp-route-id="@Model.Id" class="mt-4 inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Download receipt (PDF)</a>
+        <div class="mt-4 space-y-1 rounded-lg bg-red-50 p-4 text-sm text-danger">
+            <p class="font-semibold">This order was cancelled@(Model.CancelledAt is null ? "" : " on " + Model.CancelledAt.Value.ToString("dd MMM yyyy"))</p>
+            @if (!string.IsNullOrEmpty(Model.CancelReason)) { <p>Reason: @Model.CancelReason</p> }
+            @if (Model.RefundedToWallet > 0)
+            {
+                <p class="font-semibold text-primary-dark">₹@Model.RefundedToWallet.ToString("N2") has been refunded to your <a asp-controller="Wallet" asp-action="Index" class="underline">wallet</a>.</p>
+            }
+        </div>
+    }
+    else if (Model.Status == OrderStatus.Delivered)
+    {
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <a asp-action="Receipt" asp-route-id="@Model.Id" class="inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Download receipt (PDF)</a>
+            @if (Model.Review is null)
+            {
+                <a asp-controller="Review" asp-action="Create" asp-route-orderId="@Model.Id" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Rate this order</a>
+            }
+        </div>
+        @if (Model.Review is { } rv)
+        {
+            <div class="mt-4 rounded-xl border border-border bg-card p-4 text-sm">
+                <h2 class="font-semibold">Your review</h2>
+                <p class="mt-2 text-gray-600">Delivery <span class="text-amber-400">@string.Concat(Enumerable.Repeat("★", rv.DeliveryRating))</span><span class="text-gray-300">@string.Concat(Enumerable.Repeat("★", 5 - rv.DeliveryRating))</span></p>
+                @foreach (var (name, rating) in rv.Products)
+                {
+                    <p class="text-gray-600">@name <span class="text-amber-400">@string.Concat(Enumerable.Repeat("★", rating))</span><span class="text-gray-300">@string.Concat(Enumerable.Repeat("★", 5 - rating))</span></p>
+                }
+                @if (!string.IsNullOrEmpty(rv.Comment)) { <p class="mt-2 text-gray-700">&ldquo;@rv.Comment&rdquo;</p> }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <a asp-action="Receipt" asp-route-id="@Model.Id" class="inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light">Download receipt (PDF)</a>
+            @if (Model.Status is OrderStatus.Paid or OrderStatus.Processing)
+            {
+                <span class="text-xs text-gray-500">Paid orders can only be cancelled by the store. Contact support if you need help.</span>
+            }
+        </div>
     }
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
@@ -55,6 +96,11 @@
                     <div class="flex justify-between py-1"><span class="text-gray-600">@t.Name</span><span>₹@t.Amount.ToString("N2")</span></div>
                 }
                 <div class="mt-2 flex justify-between border-t border-border pt-3 text-base font-semibold"><span>Grand total</span><span>₹@Model.GrandTotal.ToString("N2")</span></div>
+                @if (Model.WalletUsed > 0)
+                {
+                    <div class="flex justify-between py-1 text-primary"><span>Paid from wallet</span><span>−₹@Model.WalletUsed.ToString("N2")</span></div>
+                    <div class="flex justify-between py-1"><span class="text-gray-600">To pay by card</span><span>₹@Model.PaidByCard.ToString("N2")</span></div>
+                }
             </div>
         </div>
 

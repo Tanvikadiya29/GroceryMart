@@ -31,8 +31,9 @@ public class AccountController : Controller
     private IActionResult? RedirectIfSignedIn()
     {
         if (User.Identity?.IsAuthenticated != true) return null;
+        if (User.IsInRole(AppRoles.DeliveryAgent)) return RedirectToAction("Index", "AgentDelivery");
         return User.IsInRole(AppRoles.Admin)
-            ? RedirectToAction("Index", "AdminCategory")
+            ? RedirectToAction("Index", "AdminDashboard")
             : RedirectToAction("Index", "Home");
     }
 
@@ -102,7 +103,8 @@ public class AccountController : Controller
         }
 
         // Admins do not shop, so only customers get the guest cart merged in.
-        if (!await _users.IsInRoleAsync(user, AppRoles.Admin)) await MergeGuestCartAsync(user.Id);
+        var isAgent = await _users.IsInRoleAsync(user, AppRoles.DeliveryAgent);
+        if (!isAgent && !await _users.IsInRoleAsync(user, AppRoles.Admin)) await MergeGuestCartAsync(user.Id);
 
         TempData["Toast"] = "Logged in.";
         TempData["ToastType"] = "success";
@@ -110,9 +112,10 @@ public class AccountController : Controller
         // Only follow returnUrl if it is a local path; otherwise it is an open-redirect hole.
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
-        // Admins go straight to the admin panel; customers go to the shop.
+        // Admins go to the admin panel, delivery agents to their deliveries, customers to the shop.
+        if (isAgent) return RedirectToAction("Index", "AgentDelivery");
         if (await _users.IsInRoleAsync(user, AppRoles.Admin))
-            return RedirectToAction("Index", "AdminCategory");
+            return RedirectToAction("Index", "AdminDashboard");
         return RedirectToAction("Index", "Home");
     }
 

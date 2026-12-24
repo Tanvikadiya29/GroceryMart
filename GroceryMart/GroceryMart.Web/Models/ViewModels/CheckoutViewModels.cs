@@ -16,11 +16,13 @@ public class CheckoutViewModel
     public string Pincode { get; set; } = string.Empty;
 
     // Optional: also keep this address in "My addresses" (Home/Work only if that slot is still free).
+    public bool UseWallet { get; set; }                     // "pay with my wallet balance" tick (the server decides how much)
     public bool SaveToProfile { get; set; }
     public Models.Enums.AddressType SaveAs { get; set; } = Models.Enums.AddressType.Other;
 
     // ----- shown on the page, never posted (rebuilt by the server on every request) -----
     public List<AddressFormViewModel> SavedAddresses { get; set; } = new();
+    public decimal WalletBalance { get; set; }
     public CartViewModel Cart { get; set; } = new();
 }
 

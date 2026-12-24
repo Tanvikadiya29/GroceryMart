@@ -37,7 +37,21 @@ public partial class Order
 
     public DateTime UpdatedAt { get; set; }
 
+    public string? CancelReason { get; set; }
+
+    public DateTime? CancelledAt { get; set; }
+
+    public decimal WalletUsed { get; set; }
+
+    public string? DeliveryAgentId { get; set; }
+
+    public DateTime? DeliveredAt { get; set; }
+
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
+    public virtual OrderReview? OrderReview { get; set; }
+
     public virtual ICollection<OrderTaxDetail> OrderTaxDetails { get; set; } = new List<OrderTaxDetail>();
+
+    public virtual WalletTransaction? WalletTransaction { get; set; }
 }

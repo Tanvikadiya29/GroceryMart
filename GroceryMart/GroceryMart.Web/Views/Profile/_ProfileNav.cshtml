@@ -10,6 +10,7 @@
     @if (!isAdmin)
     {
         <a asp-controller="Address" asp-action="Index" class="@Cls("addresses") whitespace-nowrap">Addresses</a>
+        <a asp-controller="Wallet" asp-action="Index" class="@Cls("wallet") whitespace-nowrap">Wallet</a>
         <a asp-controller="MyOrders" asp-action="Index" class="@Cls("orders") whitespace-nowrap">My orders</a>
     }
 </nav>

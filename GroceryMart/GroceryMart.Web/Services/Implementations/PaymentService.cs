@@ -43,16 +43,20 @@ public class PaymentService : IPaymentService
                 return new PayStartResult(null, $"{item.ProductName} is no longer available in the quantity you ordered. Please cancel this order and review your cart.");
         }
 
-        var amountPaise = (long)Math.Round(order.GrandTotal * 100m, MidpointRounding.AwayFromZero);   // gateways count in paise
-        var gatewayOrder = await _gateway.CreateOrderAsync(order.OrderNumber, amountPaise);
-        await _payments.SetGatewayOrderIdAsync(order.Id, gatewayOrder.GatewayOrderId);
-
+        // The wallet already paid part (or all) of the total when the order was placed: the gateway only gets the rest.
+        var toPay = order.GrandTotal - order.WalletUsed;
         var model = new PayViewModel
         {
             Order = (await _customerOrders.GetDetailsAsync(userId, orderId))!,
             Provider = _gateway.Provider,
-            GatewayOrderId = gatewayOrder.GatewayOrderId
+            AmountToPay = toPay
         };
+        if (toPay <= 0) return new PayStartResult(model, null);      // wallet-only: no gateway order, no card step
+
+        var amountPaise = (long)Math.Round(toPay * 100m, MidpointRounding.AwayFromZero);   // gateways count in paise
+        var gatewayOrder = await _gateway.CreateOrderAsync(order.OrderNumber, amountPaise);
+        await _payments.SetGatewayOrderIdAsync(order.Id, gatewayOrder.GatewayOrderId);
+        model.GatewayOrderId = gatewayOrder.GatewayOrderId;
         if (_gateway is IFakePaymentSigner fake)
             (model.FakePaymentId, model.FakeSignature) = fake.CreateTestPayment(gatewayOrder.GatewayOrderId);
 
@@ -70,6 +74,9 @@ public class PaymentService : IPaymentService
                 ? new ServiceResult(true)
                 : new ServiceResult(false, "This order is not waiting for payment.");
 
+        if (order.GrandTotal - order.WalletUsed <= 0)
+            return new ServiceResult(false, "This order was paid from your wallet. Use Confirm order.");
+
         if (string.IsNullOrEmpty(order.RazorpayOrderId) || order.RazorpayOrderId != gatewayOrderId)
             return new ServiceResult(false, "Payment does not match this order.");
 
@@ -83,17 +90,42 @@ public class PaymentService : IPaymentService
         var result = await _payments.MarkPaidAsync(order.Id, userId, paymentId, signature);
         if (!result.Succeeded) return new ServiceResult(false, result.Error);
 
+        await AfterPaidAsync(userId, order.Id, order.OrderNumber);
+        return new ServiceResult(true);
+    }
+
+    public async Task<ServiceResult> ConfirmWalletOnlyAsync(string userId, int orderId)
+    {
+        var order = await _orders.GetUserDetailsAsync(userId, orderId);
+        if (order is null) return new ServiceResult(false, "Order not found.");
+        if ((OrderStatus)order.Status != OrderStatus.PaymentInitiated)
+            return order.Status != (int)OrderStatus.Cancelled && order.RazorpayPaymentId == $"WALLET-{order.OrderNumber}"
+                ? new ServiceResult(true)                                   // double click on an order already confirmed
+                : new ServiceResult(false, "This order is not waiting for payment.");
+
+        // Server-side proof that no money is left to collect: the wallet debit stored on the order covers the whole total.
+        if (order.GrandTotal - order.WalletUsed > 0)
+            return new ServiceResult(false, "Your wallet did not cover the full amount. Please pay the remaining amount.");
+
+        var result = await _payments.MarkPaidAsync(order.Id, userId, $"WALLET-{order.OrderNumber}", "wallet");
+        if (!result.Succeeded) return new ServiceResult(false, result.Error);
+
+        await AfterPaidAsync(userId, order.Id, order.OrderNumber);
+        return new ServiceResult(true);
+    }
+
+    // Receipt + confirmation e-mail, shared by the gateway path and the wallet-only path.
+    private async Task AfterPaidAsync(string userId, int orderId, string orderNumber)
+    {
         // The receipt is a bonus: if the PDF fails, the payment is still valid and it is regenerated on download.
         ReceiptFile? receipt = null;
-        try { receipt = await _receipts.GetOrCreateAsync(userId, order.Id); }
-        catch (Exception ex) { _logger.LogError(ex, "Receipt generation failed for order {OrderNumber}", order.OrderNumber); }
+        try { receipt = await _receipts.GetOrCreateAsync(userId, orderId); }
+        catch (Exception ex) { _logger.LogError(ex, "Receipt generation failed for order {OrderNumber}", orderNumber); }
 
         // Confirmation e-mail with the invoice attached, sent in the background ("_ =" = do not wait for it).
-        var details = await _customerOrders.GetDetailsAsync(userId, order.Id);
+        var details = await _customerOrders.GetDetailsAsync(userId, orderId);
         if (details is not null && !string.IsNullOrEmpty(details.CustomerEmail))
             _ = _email.SendOrderReceiptEmailAsync(details.CustomerEmail, details, receipt?.FullPath);
-
-        return new ServiceResult(true);
     }
 
     public Task<bool> CancelAsync(string userId, int orderId) => _payments.CancelPendingAsync(orderId, userId);

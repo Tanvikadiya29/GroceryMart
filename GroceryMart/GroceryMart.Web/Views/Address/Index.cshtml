@@ -37,7 +37,7 @@
                             <p class="text-sm text-gray-600">@a.City - @a.Pincode</p>
                             <div class="mt-4 flex gap-4 border-t border-border pt-3 text-sm">
                                 <a asp-action="Edit" asp-route-id="@a.Id" class="font-medium text-primary hover:underline">Edit</a>
-                                <form asp-action="Delete" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Delete this address?');">
+                                <form asp-action="Delete" asp-route-id="@a.Id" method="post" data-confirm="This address will be removed from your saved addresses." data-confirm-title="Delete address" data-confirm-button="Delete" data-confirm-tone="danger">
                                     <button type="submit" class="font-medium text-danger hover:underline">Delete</button>
                                 </form>
                             </div>

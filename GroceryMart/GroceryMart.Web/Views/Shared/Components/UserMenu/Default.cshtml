@@ -28,6 +28,7 @@
             else
             {
                 <a asp-controller="MyOrders" asp-action="Index" role="menuitem" class="@item">My orders</a>
+                <a asp-controller="Wallet" asp-action="Index" role="menuitem" class="@item">Wallet</a>
             }
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" role="menuitem" class="@item">Logout</button>

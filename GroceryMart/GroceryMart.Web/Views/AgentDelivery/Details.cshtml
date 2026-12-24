@@ -1,0 +1,35 @@
+@using GroceryMart.Web.Models.Enums
+@model GroceryMart.Web.Models.ViewModels.AgentDeliveryViewModel
+@{
+    ViewData["Title"] = Model.OrderNumber;
+    Layout = "_AgentLayout";
+}
+<a asp-action="Index" class="text-sm font-medium text-gray-600 hover:underline">&larr; My deliveries</a>
+<h1 class="mt-2 text-xl font-bold">@Model.OrderNumber</h1>
+
+<div class="mt-4 space-y-4">
+    <section class="rounded-xl border border-border bg-card p-4 text-sm">
+        <h2 class="font-semibold">Deliver to</h2>
+        <p class="mt-2 font-medium">@Model.CustomerName</p>
+        <p class="text-gray-700">@Model.Address</p>
+        <p class="text-gray-700">@Model.City - @Model.Pincode</p>
+        @if (!string.IsNullOrEmpty(Model.CustomerPhone)) { <p class="mt-2"><a href="tel:@Model.CustomerPhone" class="font-semibold text-primary">Call @Model.CustomerPhone</a></p> }
+    </section>
+    <section class="rounded-xl border border-border bg-card p-4 text-sm">
+        <h2 class="font-semibold">Items (@Model.ItemCount)</h2>
+        <ul class="mt-2 divide-y divide-border">
+            @foreach (var i in Model.Items) { <li class="flex justify-between py-2"><span>@i.ProductName <span class="text-xs text-gray-500">@i.Unit</span></span><span class="font-semibold">&times; @i.Quantity</span></li> }
+        </ul>
+    </section>
+
+    @if (Model.Status == OrderStatus.Shipped)
+    {
+        <form asp-action="Delivered" asp-route-id="@Model.Id" method="post" data-confirm="Please confirm that the customer has received this order." data-confirm-title="Mark as delivered" data-confirm-button="Yes, delivered">
+            <button type="submit" data-loading-btn class="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-white transition hover:bg-primary-dark">Mark delivered</button>
+        </form>
+    }
+    else
+    {
+        <p class="rounded-xl bg-primary-light p-4 text-sm text-primary-dark">Delivered@(Model.DeliveredAt is null ? "" : " on " + Model.DeliveredAt.Value.ToString("dd MMM yyyy, HH:mm")).</p>
+    }
+</div>

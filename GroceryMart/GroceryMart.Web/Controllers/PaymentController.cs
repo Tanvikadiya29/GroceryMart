@@ -49,6 +49,19 @@ public class PaymentController : Controller
         return RedirectToAction(nameof(Success), new { orderId });
     }
 
+    // The wallet covered the whole order: no gateway, just confirm.
+    [HttpPost("PayWithWallet"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> PayWithWallet(int orderId)
+    {
+        var result = await _payment.ConfirmWalletOnlyAsync(UserId, orderId);
+        if (!result.Succeeded)
+        {
+            Toast(result.Error ?? "Could not confirm the order.", "error");
+            return RedirectToAction("Details", "MyOrders", new { id = orderId });
+        }
+        return RedirectToAction(nameof(Success), new { orderId });
+    }
+
     [HttpGet("Success/{orderId:int}")]
     public async Task<IActionResult> Success(int orderId)
     {

@@ -61,7 +61,26 @@ public class OrderDetailsViewModel
     public decimal TaxTotal { get; set; }
     public decimal GrandTotal { get; set; }
 
+    public decimal WalletUsed { get; set; }                      // part of the total paid from the wallet
+    public decimal PaidByCard => GrandTotal - WalletUsed;         // the rest, paid through the gateway
+
     public string? RazorpayPaymentId { get; set; }
+
+    // Cancellation details (only for cancelled orders)
+    public string? CancelReason { get; set; }
+    public DateTime? CancelledAt { get; set; }
+    public decimal RefundedToWallet { get; set; }
+    public bool CanAdminCancel { get; set; }
+
+    // Delivery: who carries it, and when it arrived. Agents list is filled for admins only.
+    public string? DeliveryAgentId { get; set; }
+    public string? DeliveryAgentName { get; set; }
+    public DateTime? DeliveredAt { get; set; }
+    public bool CanShip { get; set; }                      // Processing: choose an agent and ship
+    public List<AgentOption> Agents { get; set; } = new();  // active agents for the dropdown
+
+    // The customer's review of this order, if any (customer pages only).
+    public ReviewSummaryViewModel? Review { get; set; }
 
     // The statuses this order may move to next (empty when it is final).
     public IReadOnlyList<OrderStatus> NextStatuses { get; set; } = Array.Empty<OrderStatus>();

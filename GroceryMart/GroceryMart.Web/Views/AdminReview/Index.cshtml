@@ -1,0 +1,64 @@
+@model GroceryMart.Web.Models.ViewModels.AdminReviewListViewModel
+@{
+    ViewData["Title"] = "Reviews";
+    Layout = "_AdminLayout";
+    string Chip(string key) => "rounded-full border px-3 py-1 text-sm " + (Model.Filter == key ? "border-primary bg-primary-light font-semibold text-primary" : "border-border text-gray-600 hover:bg-surface");
+}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-xl font-bold">Customer reviews</h1>
+    <div class="flex gap-2">
+        <a asp-action="Index" asp-route-filter="all" class="@Chip("all")">All</a>
+        <a asp-action="Index" asp-route-filter="visible" class="@Chip("visible")">Visible</a>
+        <a asp-action="Index" asp-route-filter="hidden" class="@Chip("hidden")">Hidden</a>
+    </div>
+</div>
+
+<p class="mb-3 text-sm text-gray-500">The home page shows the 6 best visible reviews that have text and an overall rating of 4 or more.</p>
+
+<div class="overflow-x-auto rounded-xl border border-border bg-card">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+            <tr><th class="px-4 py-3">Customer / order</th><th class="px-4 py-3">Ratings</th><th class="px-4 py-3">Review</th><th class="px-4 py-3">Date</th><th class="px-4 py-3"></th></tr>
+        </thead>
+        <tbody>
+            @if (Model.Reviews.Items.Count == 0)
+            {
+                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No reviews here yet.</td></tr>
+            }
+            @foreach (var r in Model.Reviews.Items)
+            {
+                <tr class="border-b border-border align-top last:border-0 @(r.IsHidden ? "bg-surface opacity-70" : "")">
+                    <td class="px-4 py-3">
+                        <p class="font-medium">@r.CustomerName</p>
+                        <a asp-controller="AdminOrder" asp-action="Details" asp-route-id="@r.OrderId" class="text-xs text-primary hover:underline">@r.OrderNumber</a>
+                    </td>
+                    <td class="px-4 py-3 text-xs text-gray-600">
+                        <p class="text-sm font-semibold text-amber-500">@r.OverallRating.ToString("0.0") ★ overall</p>
+                        <p>Delivery @r.DeliveryRating★</p>
+                        <p>@r.ProductRatings</p>
+                    </td>
+                    <td class="max-w-xs px-4 py-3 text-gray-700">@(string.IsNullOrEmpty(r.Comment) ? "(no text)" : r.Comment)</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-gray-600">@r.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td class="px-4 py-3">
+                        <form asp-action="Visibility" asp-route-id="@r.Id" method="post">
+                            <input type="hidden" name="hidden" value="@((!r.IsHidden).ToString().ToLower())" />
+                            <input type="hidden" name="filter" value="@Model.Filter" />
+                            <input type="hidden" name="page" value="@Model.Reviews.Page" />
+                            <button type="submit" class="rounded-lg border px-3 py-1.5 text-xs font-semibold @(r.IsHidden ? "border-primary text-primary hover:bg-primary-light" : "border-danger text-danger hover:bg-red-50")">@(r.IsHidden ? "Show" : "Hide")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Reviews.TotalPages > 1)
+{
+    <div class="mt-4 flex items-center justify-center gap-3 text-sm">
+        @if (Model.Reviews.Page > 1) { <a asp-action="Index" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Reviews.Page - 1)" class="text-primary hover:underline">&larr; Newer</a> }
+        <span class="text-gray-500">Page @Model.Reviews.Page of @Model.Reviews.TotalPages</span>
+        @if (Model.Reviews.Page < Model.Reviews.TotalPages) { <a asp-action="Index" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Reviews.Page + 1)" class="text-primary hover:underline">Older &rarr;</a> }
+    </div>
+}

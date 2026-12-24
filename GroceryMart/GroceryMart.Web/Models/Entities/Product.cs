@@ -34,4 +34,6 @@ public partial class Product
     public virtual Category Category { get; set; } = null!;
 
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+
+    public virtual ICollection<OrderReviewItem> OrderReviewItems { get; set; } = new List<OrderReviewItem>();
 }

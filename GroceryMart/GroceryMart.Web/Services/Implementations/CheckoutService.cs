@@ -16,13 +16,15 @@ public class CheckoutService : ICheckoutService
     private readonly IOrderRepository _orders;
     private readonly UserManager<AppUser> _users;
     private readonly IAddressService _addresses;
+    private readonly IWalletRepository _wallet;
 
-    public CheckoutService(ICartService cart, IOrderRepository orders, UserManager<AppUser> users, IAddressService addresses)
+    public CheckoutService(ICartService cart, IOrderRepository orders, UserManager<AppUser> users, IAddressService addresses, IWalletRepository wallet)
     {
         _cart = cart;
         _orders = orders;
         _users = users;
         _addresses = addresses;
+        _wallet = wallet;
     }
 
     public async Task<CheckoutViewModel> PrepareAsync(string userId, CartOwner owner)
@@ -38,6 +40,7 @@ public class CheckoutService : ICheckoutService
             City = pick?.City ?? user?.City ?? "",
             Pincode = pick?.Pincode ?? user?.Pincode ?? "",
             SavedAddresses = saved,
+            WalletBalance = await _wallet.GetBalanceAsync(userId),
             Cart = await _cart.GetCartAsync(owner)
         };
     }
@@ -82,7 +85,7 @@ public class CheckoutService : ICheckoutService
 
         try
         {
-            await _orders.AddAsync(order);   // order + items + tax rows in one transaction
+            await _orders.AddAsync(order, form.UseWallet);   // order + items + tax rows (+ the wallet debit) in one transaction
         }
         catch (DbUpdateException)
         {

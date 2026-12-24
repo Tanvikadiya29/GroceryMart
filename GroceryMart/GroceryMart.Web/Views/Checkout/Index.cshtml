@@ -67,6 +67,19 @@
                 </select>
             </div>
 
+
+            @if (Model.WalletBalance > 0)
+            {
+                <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-light">
+                    <input type="checkbox" id="UseWallet" name="UseWallet" value="true" class="mt-1 h-4 w-4 rounded border-border text-primary"
+                           data-balance="@Model.WalletBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           data-total="@Model.Cart.Breakdown.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <span>
+                        <span class="font-semibold">Use my wallet balance (₹@Model.WalletBalance.ToString("N2"))</span><br />
+                        <span class="text-gray-600">The amount is taken when you place the order and returned if you cancel it before paying.</span>
+                    </span>
+                </label>
+            }
             <p class="rounded-lg bg-primary-light p-3 text-xs text-primary-dark">
                 After you place the order you will be taken to the payment page.
             </p>
@@ -95,6 +108,10 @@
                 <div class="flex justify-between border-t border-border pt-3 text-base font-semibold">
                     <span>Total</span><span>₹@Model.Cart.Breakdown.GrandTotal.ToString("N2")</span>
                 </div>
+                <div id="wallet-rows" class="hidden space-y-2 text-sm">
+                    <div class="flex justify-between text-primary"><span>Wallet</span><span id="wallet-amount"></span></div>
+                    <div class="flex justify-between font-semibold"><span>To pay</span><span id="to-pay"></span></div>
+                </div>
             </div>
             <a asp-controller="Cart" asp-action="Index" class="mt-4 block text-center text-sm font-medium text-primary hover:underline">Edit cart</a>
         </aside>
@@ -103,6 +120,21 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Preview only. The server works out the real wallet amount when the order is placed.
+        (function () {
+            var box = document.getElementById('UseWallet');
+            if (!box) return;
+            var rows = document.getElementById('wallet-rows');
+            function money(n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            box.addEventListener('change', function () {
+                var used = Math.min(parseFloat(box.dataset.balance), parseFloat(box.dataset.total));
+                rows.classList.toggle('hidden', !box.checked);
+                document.getElementById('wallet-amount').textContent = '−' + money(used);
+                document.getElementById('to-pay').textContent = money(parseFloat(box.dataset.total) - used);
+            });
+        })();
+    </script>
     <script>
         // Picking a saved address copies it into the three form fields (they are still what gets posted).
         document.querySelectorAll('input[name="saved-address"]').forEach(function (r) {

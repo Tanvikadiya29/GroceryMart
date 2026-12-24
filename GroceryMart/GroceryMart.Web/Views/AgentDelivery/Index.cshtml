@@ -1,0 +1,29 @@
+@model GroceryMart.Web.Models.ViewModels.AgentDeliveriesPageViewModel
+@{
+    ViewData["Title"] = "My deliveries";
+    Layout = "_AgentLayout";
+    string Tab(bool on) => "rounded-full border px-4 py-1.5 text-sm " + (on ? "border-primary bg-primary-light font-semibold text-primary" : "border-border text-gray-600");
+}
+<h1 class="text-xl font-bold">My deliveries</h1>
+<div class="mt-3 flex gap-2">
+    <a asp-action="Index" asp-route-delivered="false" class="@Tab(!Model.ShowDelivered)">To deliver</a>
+    <a asp-action="Index" asp-route-delivered="true" class="@Tab(Model.ShowDelivered)">Delivered</a>
+</div>
+
+<div class="mt-4 space-y-3">
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="rounded-xl border border-border bg-card p-6 text-center text-sm text-gray-500">@(Model.ShowDelivered ? "Nothing delivered yet." : "No orders to deliver right now.")</p>
+    }
+    @foreach (var o in Model.Orders)
+    {
+        <a asp-action="Details" asp-route-id="@o.Id" class="block rounded-xl border border-border bg-card p-4 hover:bg-surface">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold">@o.OrderNumber</span>
+                <span class="text-xs text-gray-500">@o.ItemCount item@(o.ItemCount == 1 ? "" : "s")</span>
+            </div>
+            <p class="mt-1 text-sm">@o.CustomerName</p>
+            <p class="text-sm text-gray-600">@o.Address, @o.City @o.Pincode</p>
+        </a>
+    }
+</div>

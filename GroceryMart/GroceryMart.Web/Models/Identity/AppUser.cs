@@ -14,6 +14,7 @@ public class AppUser : IdentityUser
     public DateOnly? DateOfBirth { get; set; }
     public Models.Enums.Gender? Gender { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool MustChangePassword { get; set; }       // delivery agents: true until they replace the admin's temporary password
     public DateTime CreatedAt { get; set; }
 
     // For the /api JWT flow: SHA-256 hash of the current refresh token, and when it expires.

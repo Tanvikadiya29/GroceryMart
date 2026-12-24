@@ -1,0 +1,113 @@
+@model GroceryMart.Web.Models.ViewModels.ReviewFormViewModel
+@{
+    ViewData["Title"] = "Rate order " + Model.OrderNumber;
+}
+
+@* The star colour classes are listed here once so Tailwind includes them (the script below toggles them). *@
+<span class="hidden text-amber-400 text-gray-300" aria-hidden="true"></span>
+
+<div class="container-page py-8">
+    <a asp-controller="MyOrders" asp-action="Details" asp-route-id="@Model.OrderId" class="text-sm font-medium text-gray-600 hover:underline">&larr; Back to order</a>
+
+    <form asp-action="Create" asp-route-orderId="@Model.OrderId" method="post" class="mx-auto mt-4 max-w-2xl space-y-6 rounded-xl border border-border bg-card p-6" novalidate>
+        <div>
+            <h1 class="text-xl font-bold">Rate your order</h1>
+            <p class="mt-1 text-sm text-gray-500">Order @Model.OrderNumber. Tap the stars: 1 is poor, 5 is excellent.</p>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="rounded-lg bg-red-50 p-3 text-sm text-danger"></div>
+
+        @* ----- delivery ----- *@
+        <section>
+            <h2 class="font-semibold">Delivery</h2>
+            <div class="mt-2" data-stars>
+                <input type="hidden" name="DeliveryRating" value="@Model.DeliveryRating" />
+                @for (var s = 1; s <= 5; s++)
+                {
+                    <button type="button" data-star="@s" aria-label="@s star@(s > 1 ? "s" : "")" class="text-3xl leading-none @(s <= Model.DeliveryRating ? "text-amber-400" : "text-gray-300") transition hover:scale-110">&#9733;</button>
+                }
+            </div>
+        </section>
+
+        @* ----- each product ----- *@
+        <section>
+            <h2 class="font-semibold">Products</h2>
+            <ul class="mt-2 divide-y divide-border">
+                @for (var i = 0; i < Model.Products.Count; i++)
+                {
+                    var p = Model.Products[i];
+                    <li class="flex flex-wrap items-center gap-4 py-3">
+                        @if (!string.IsNullOrEmpty(p.ImagePath))
+                        {
+                            <img src="@p.ImagePath" alt="" class="h-12 w-12 rounded-lg object-cover" />
+                        }
+                        else
+                        {
+                            <span class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-light text-sm font-semibold text-primary" aria-hidden="true">@p.ProductName[..1]</span>
+                        }
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium">@p.ProductName</p>
+                            <p class="text-xs text-gray-500">@p.Unit</p>
+                        </div>
+                        <div data-stars>
+                            <input type="hidden" name="Products[@i].ProductId" value="@p.ProductId" />
+                            <input type="hidden" name="Products[@i].Rating" value="@p.Rating" />
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <button type="button" data-star="@s" aria-label="@p.ProductName: @s star@(s > 1 ? "s" : "")" class="text-2xl leading-none @(s <= p.Rating ? "text-amber-400" : "text-gray-300") transition hover:scale-110">&#9733;</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section>
+            <label asp-for="Comment" class="font-semibold">Your review <span class="text-sm font-normal text-gray-500">(optional)</span></label>
+            <textarea asp-for="Comment" rows="4" maxlength="500" class="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                      placeholder="Tell others about the freshness, packaging and delivery"></textarea>
+            <div class="flex justify-between text-xs text-gray-500">
+                <span asp-validation-for="Comment" class="text-danger"></span>
+                <span class="ml-auto"><span id="comment-count">0</span>/500</span>
+            </div>
+        </section>
+
+        <p id="star-error" class="hidden rounded-lg bg-red-50 p-3 text-sm text-danger">Please give a star rating for the delivery and for every product.</p>
+
+        <div class="flex flex-wrap gap-3 border-t border-border pt-4">
+            <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-2.5 font-semibold text-white transition hover:bg-primary-dark">Submit review</button>
+            <a asp-controller="MyOrders" asp-action="Details" asp-route-id="@Model.OrderId" class="rounded-lg border border-border px-6 py-2.5 font-semibold text-gray-700 transition hover:bg-surface">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // Each [data-stars] group: clicking star N stores N in the hidden Rating input and colours stars 1..N.
+        document.querySelectorAll('[data-stars]').forEach(function (group) {
+            var hidden = group.querySelector('input[name$="Rating"]');
+            var stars = group.querySelectorAll('[data-star]');
+            stars.forEach(function (star) {
+                star.addEventListener('click', function () {
+                    var value = parseInt(star.dataset.star, 10);
+                    hidden.value = value;
+                    stars.forEach(function (s) {
+                        var on = parseInt(s.dataset.star, 10) <= value;
+                        s.classList.toggle('text-amber-400', on);
+                        s.classList.toggle('text-gray-300', !on);
+                    });
+                    document.getElementById('star-error').classList.add('hidden');
+                });
+            });
+        });
+
+        // Stop the submit (and the loading spinner) when a star group is still empty.
+        document.querySelector('form').addEventListener('submit', function (e) {
+            var missing = Array.from(document.querySelectorAll('[data-stars] input[name$="Rating"]')).some(function (i) { return !parseInt(i.value, 10); });
+            if (missing) { e.preventDefault(); document.getElementById('star-error').classList.remove('hidden'); }
+        });
+
+        var box = document.getElementById('Comment'), count = document.getElementById('comment-count');
+        function updateCount() { count.textContent = box.value.length; }
+        box.addEventListener('input', updateCount); updateCount();
+    </script>
+}

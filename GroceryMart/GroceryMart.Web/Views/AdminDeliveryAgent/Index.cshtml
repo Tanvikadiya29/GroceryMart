@@ -1,0 +1,59 @@
+@model GroceryMart.Web.Models.ViewModels.AgentListViewModel
+@{
+    ViewData["Title"] = "Delivery agents";
+    Layout = "_AdminLayout";
+    var fresh = (TempData["NewAgent"] as string)?.Split('|');
+}
+
+<h1 class="mb-4 text-xl font-bold">Delivery agents</h1>
+<p class="mb-4 text-sm text-gray-500">Agents see only the orders you assign to them and can only mark those delivered. They cannot cancel orders or see payments.</p>
+
+@if (fresh is { Length: 3 })
+{
+    <div class="mb-4 rounded-xl border border-primary bg-primary-light p-4 text-sm">
+        <p class="font-semibold">Agent created: @fresh[0]</p>
+        <p class="mt-1">Login email: <strong>@fresh[1]</strong> &middot; Temporary password: <strong class="font-mono">@fresh[2]</strong></p>
+        <p class="mt-1 text-xs text-gray-600">Copy it now and give it to the agent. It is shown only once; they must choose their own password at first login.</p>
+    </div>
+}
+
+<div class="grid gap-6 lg:grid-cols-3">
+    <div class="overflow-x-auto rounded-xl border border-border bg-card lg:col-span-2">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-border bg-surface text-xs uppercase text-gray-500">
+                <tr><th class="px-4 py-3">Agent</th><th class="px-4 py-3">Mobile</th><th class="px-4 py-3">To deliver</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Agents.Count == 0) { <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No delivery agents yet. Add the first one.</td></tr> }
+                @foreach (var a in Model.Agents)
+                {
+                    <tr class="border-b border-border last:border-0 @(a.IsActive ? "" : "bg-surface opacity-70")">
+                        <td class="px-4 py-3"><p class="font-medium">@a.FullName</p><p class="text-xs text-gray-500">@a.Email</p></td>
+                        <td class="px-4 py-3">@a.Phone</td>
+                        <td class="px-4 py-3">@a.OpenOrders</td>
+                        <td class="px-4 py-3">@(a.IsActive ? "Active" : "Deactivated")</td>
+                        <td class="px-4 py-3">
+                            <form asp-action="SetActive" asp-route-id="@a.Id" method="post">
+                                <input type="hidden" name="active" value="@((!a.IsActive).ToString().ToLower())" />
+                                <button type="submit" class="rounded-lg border px-3 py-1.5 text-xs font-semibold @(a.IsActive ? "border-danger text-danger hover:bg-red-50" : "border-primary text-primary hover:bg-primary-light")">@(a.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <form asp-action="Create" method="post" class="space-y-3 rounded-xl border border-border bg-card p-4 text-sm" novalidate>
+        <h2 class="font-semibold">Add a delivery agent</h2>
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div><label asp-for="Form.FullName" class="mb-1 block text-xs font-medium text-gray-600">Full name</label>
+            <input asp-for="Form.FullName" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" /><span asp-validation-for="Form.FullName" class="text-xs text-danger"></span></div>
+        <div><label asp-for="Form.Email" class="mb-1 block text-xs font-medium text-gray-600">Email (their login)</label>
+            <input asp-for="Form.Email" type="email" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" /><span asp-validation-for="Form.Email" class="text-xs text-danger"></span></div>
+        <div><label asp-for="Form.Mobile" class="mb-1 block text-xs font-medium text-gray-600">Mobile (10 digits)</label>
+            <input asp-for="Form.Mobile" inputmode="numeric" maxlength="10" class="w-full rounded-lg border border-border px-3 py-2 focus:border-primary focus:outline-none" /><span asp-validation-for="Form.Mobile" class="text-xs text-danger"></span></div>
+        <button type="submit" data-loading-btn class="rounded-lg bg-primary px-4 py-2 font-semibold text-white transition hover:bg-primary-dark">Create agent</button>
+        <p class="text-xs text-gray-500">A temporary password is generated for you to hand over.</p>
+    </form>
+</div>

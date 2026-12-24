@@ -45,10 +45,15 @@ public class EmailService : IEmailService
         totals.Append(TotalRow("Subtotal", Rs(o.SubTotal), bold: false));
         foreach (var t in o.Taxes) totals.Append(TotalRow(t.Name, Rs(t.Amount), bold: false));
         totals.Append(TotalRow("Grand total", Rs(o.GrandTotal), bold: true));
+        if (o.WalletUsed > 0)
+        {
+            totals.Append(TotalRow("Paid from wallet", "-" + Rs(o.WalletUsed), bold: false));
+            totals.Append(TotalRow("Paid by card", Rs(o.PaidByCard), bold: false));
+        }
 
         var text = new StringBuilder($"Your order {o.OrderNumber} is confirmed.\n\n");
         foreach (var i in o.Items) text.AppendLine($"{i.ProductName} ({i.Unit}) x {i.Quantity} = Rs {i.LineTotal:N2}");
-        text.AppendLine($"\nTotal paid: Rs {o.GrandTotal:N2}\nShipping to: {o.ShippingAddress}, {o.ShippingCity} - {o.ShippingPincode}");
+        text.AppendLine($"\nOrder total: Rs {o.GrandTotal:N2}" + (o.WalletUsed > 0 ? $" (wallet Rs {o.WalletUsed:N2}, card Rs {o.PaidByCard:N2})" : "") + $"\nShipping to: {o.ShippingAddress}, {o.ShippingCity} - {o.ShippingPincode}");
 
         return SafeSendAsync(toEmail, $"Your GroceryMart order {o.OrderNumber} is confirmed", "OrderReceiptEmail", new Dictionary<string, string>
         {
@@ -80,6 +85,28 @@ public class EmailService : IEmailService
             ["NewEmail"] = newEmail,
             ["Year"] = DateTime.UtcNow.Year.ToString()
         }, plainText: $"Hi {fullName},\n\nThe email address on your GroceryMart account was changed to {newEmail}. If this was not you, please contact us immediately.\n", pdfPath: null);
+
+    public Task SendOrderCancelledEmailAsync(string toEmail, string fullName, string orderNumber, string? reason, decimal refunded)
+    {
+        var reasonText = string.IsNullOrWhiteSpace(reason) ? "The store was unable to fulfil it." : reason;
+        var refundText = refunded > 0
+            ? $"Rs {refunded:N2} has been added to your GroceryMart wallet."
+            : "You had not paid for this order, so nothing was charged.";
+        return SafeSendAsync(toEmail, $"Your GroceryMart order {orderNumber} was cancelled", "OrderCancelledEmail", new Dictionary<string, string>
+        {
+            ["Name"] = fullName, ["OrderNumber"] = orderNumber, ["Reason"] = reasonText, ["Refund"] = refundText,
+            ["Year"] = DateTime.UtcNow.Year.ToString()
+        }, plainText: $"Hi {fullName},\n\nYour order {orderNumber} was cancelled.\nReason: {reasonText}\n{refundText}\n", pdfPath: null);
+    }
+
+    public Task SendOrderDeliveredEmailAsync(string toEmail, string fullName, string orderNumber, string? agentName)
+    {
+        var by = string.IsNullOrWhiteSpace(agentName) ? "" : $" by {agentName}";
+        return SafeSendAsync(toEmail, $"Your GroceryMart order {orderNumber} was delivered", "OrderDeliveredEmail", new Dictionary<string, string>
+        {
+            ["Name"] = fullName, ["OrderNumber"] = orderNumber, ["Agent"] = by, ["Year"] = DateTime.UtcNow.Year.ToString()
+        }, plainText: $"Hi {fullName},\n\nYour order {orderNumber} was delivered{by}.\nYou can rate it from My orders.\n", pdfPath: null);
+    }
 
     // ---------- plumbing ----------
 

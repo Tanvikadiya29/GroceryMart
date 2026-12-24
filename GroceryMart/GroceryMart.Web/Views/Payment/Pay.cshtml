@@ -14,10 +14,23 @@
             {
                 <div class="flex justify-between"><span class="text-gray-600">@t.Name</span><span>₹@t.Amount.ToString("N2")</span></div>
             }
-            <div class="flex justify-between pt-2 text-lg font-semibold"><span>To pay</span><span>₹@Model.Order.GrandTotal.ToString("N2")</span></div>
+            @if (Model.Order.WalletUsed > 0)
+            {
+                <div class="flex justify-between border-t border-border pt-2"><span class="text-gray-600">Order total</span><span>₹@Model.Order.GrandTotal.ToString("N2")</span></div>
+                <div class="flex justify-between text-primary"><span>Paid from wallet</span><span>−₹@Model.Order.WalletUsed.ToString("N2")</span></div>
+            }
+            <div class="flex justify-between pt-2 text-lg font-semibold"><span>To pay</span><span>₹@Model.AmountToPay.ToString("N2")</span></div>
         </div>
 
-        @if (Model.Provider == "Fake")
+        @if (Model.WalletOnly)
+        {
+            <p class="mt-5 rounded-lg bg-primary-light p-3 text-sm text-primary-dark">Your wallet covers the whole order. Nothing more to pay.</p>
+            <form asp-action="PayWithWallet" method="post" class="mt-5">
+                <input type="hidden" name="orderId" value="@Model.Order.Id" />
+                <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">Confirm order</button>
+            </form>
+        }
+        else if (Model.Provider == "Fake")
         {
             @* Test page that stands in for Razorpay's popup. It never exists outside Development. *@
             <p class="mt-5 rounded-lg bg-amber-50 p-3 text-sm text-warning">
@@ -30,7 +43,7 @@
                     <input type="hidden" name="gatewayOrderId" value="@Model.GatewayOrderId" />
                     <input type="hidden" name="paymentId" value="@Model.FakePaymentId" />
                     <input type="hidden" name="signature" value="@Model.FakeSignature" />
-                    <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">Pay ₹@Model.Order.GrandTotal.ToString("N2") (test)</button>
+                    <button type="submit" data-loading-btn class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">Pay ₹@Model.AmountToPay.ToString("N2") (test)</button>
                 </form>
                 <form asp-action="ReportFailure" method="post">
                     <input type="hidden" name="orderId" value="@Model.Order.Id" />

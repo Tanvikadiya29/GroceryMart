@@ -103,9 +103,9 @@ builder.Services.AddScoped<IAdminTaxService, AdminTaxService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
-// NotAdmin: guests and customers pass, admins do not. Used by the cart (and checkout later).
+// NotAdmin: guests and customers pass; admins and delivery agents do not (they never shop). Used by the cart, checkout, orders, wallet.
 builder.Services.AddAuthorization(o =>
-    o.AddPolicy(AppPolicies.NotAdmin, p => p.RequireAssertion(ctx => !ctx.User.IsInRole(AppRoles.Admin))));
+    o.AddPolicy(AppPolicies.NotAdmin, p => p.RequireAssertion(ctx => !ctx.User.IsInRole(AppRoles.Admin) && !ctx.User.IsInRole(AppRoles.DeliveryAgent))));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICartOwnerAccessor, CartOwnerAccessor>();
@@ -125,6 +125,13 @@ builder.Services.AddScoped<IOtpRepository, OtpRepository>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<IWalletRepository, WalletRepository>();
+builder.Services.AddScoped<IWalletService, WalletService>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 
 // Payments. Today: the FAKE gateway, which exists only for local testing, so it refuses to start anywhere else.
 // When Razorpay keys exist, add a RazorpayGateway class and switch this ONE line to it.
@@ -151,7 +158,6 @@ app.UseAuthentication();   // reads the cookie and works out WHO the user is (mu
 app.UseAuthorization();    // then decides WHAT that user may do
 
 await IdentitySeeder.SeedAsync(app.Services);
-await DemoOrderSeeder.SeedAsync(app.Services, app.Environment, app.Configuration);   // dev only, off unless Seed:DemoOrders=true
 
 app.MapControllerRoute(
     name: "default",

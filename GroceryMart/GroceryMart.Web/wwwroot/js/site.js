@@ -151,3 +151,73 @@
 
   window.GroceryMart = { toast: showToast, updateCartBadge: updateCartBadge };
 })();
+
+/* ---------- Confirm popup: <form data-confirm="Question?"> (markup lives in _ConfirmModal.cshtml) ---------- */
+(function () {
+  var modal = document.getElementById('confirm-modal');
+  if (!modal) return;
+  var titleEl = document.getElementById('confirm-title');
+  var msgEl = document.getElementById('confirm-message');
+  var iconEl = document.getElementById('confirm-icon');
+  var okBtn = document.getElementById('confirm-ok');
+  var cancelBtn = document.getElementById('confirm-cancel');
+  var pending = null;        // { form, submitter, opener }
+
+  var TONES = {
+    danger:  { ok: 'bg-danger hover:bg-red-700', icon: 'bg-red-50 text-danger', glyph: '!' },
+    primary: { ok: 'bg-primary hover:bg-primary-dark', icon: 'bg-primary-light text-primary', glyph: '?' }
+  };
+
+  function open(form, submitter) {
+    var tone = TONES[form.dataset.confirmTone] || TONES.primary;
+    titleEl.textContent = form.dataset.confirmTitle || 'Are you sure?';
+    msgEl.textContent = form.dataset.confirm;                         // textContent: the text can never inject HTML
+    okBtn.textContent = form.dataset.confirmButton || 'Confirm';
+    okBtn.className = 'rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition ' + tone.ok;
+    iconEl.className = 'mb-4 flex h-11 w-11 items-center justify-center rounded-full text-xl font-bold ' + tone.icon;
+    iconEl.textContent = tone.glyph;
+    pending = { form: form, submitter: submitter || null, opener: document.activeElement };
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('overflow-hidden');
+    cancelBtn.focus();                                                // the safe choice has the focus
+  }
+
+  function close() {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('overflow-hidden');
+    if (pending && pending.opener && pending.opener.focus) pending.opener.focus();
+    var p = pending; pending = null; return p;
+  }
+
+  // Capture phase: runs before the loading-spinner handler, so a cancelled popup leaves no spinner behind.
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.dataset || !form.dataset.confirm) return;
+    if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+    e.preventDefault();
+    open(form, e.submitter);
+  }, true);
+
+  okBtn.addEventListener('click', function () {
+    var p = close();
+    if (!p) return;
+    p.form.dataset.confirmed = '1';
+    if (p.form.requestSubmit) p.form.requestSubmit(p.submitter); else p.form.submit();
+  });
+  cancelBtn.addEventListener('click', close);
+  modal.addEventListener('mousedown', function (e) { if (e.target === modal) close(); });   // click on the dark backdrop
+
+  document.addEventListener('keydown', function (e) {
+    if (!pending) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Tab') {                                            // keep Tab inside the dialog
+      var items = [cancelBtn, okBtn], i = items.indexOf(document.activeElement);
+      e.preventDefault();
+      items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+    }
+  });
+})();
