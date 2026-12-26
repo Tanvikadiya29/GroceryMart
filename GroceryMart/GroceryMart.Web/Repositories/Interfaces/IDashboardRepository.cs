@@ -3,7 +3,7 @@ using GroceryMart.Web.Models.ViewModels;
 namespace GroceryMart.Web.Repositories.Interfaces;
 
 // All numbers on the admin dashboard. "Sales" = orders in Paid, Processing, Shipped or Delivered
-// (Cancelled and payment-pending orders never count, and neither do the old DEMO- orders).
+// (Cancelled and payment-pending orders never count).
 // Every range is [fromUtc, toUtc): from inclusive, to exclusive.
 public interface IDashboardRepository
 {

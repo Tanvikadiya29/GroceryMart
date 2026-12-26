@@ -16,8 +16,7 @@ public class OrderRepository : IOrderRepository
 
     public Task<PagedResult<Order>> GetAdminPageAsync(OrderStatus? status, DateOnly? from, DateOnly? to, int page, int pageSize)
     {
-        // Demo orders (from the old dev seeder) stay in the database but never show in the admin list.
-        var query = _db.Orders.AsNoTracking().Include(o => o.OrderItems).Where(o => !o.OrderNumber.StartsWith("DEMO-")).AsQueryable();
+        var query = _db.Orders.AsNoTracking().Include(o => o.OrderItems).AsQueryable();
 
         if (status is not null)
         {
@@ -39,7 +38,7 @@ public class OrderRepository : IOrderRepository
     }
 
     public async Task<Dictionary<OrderStatus, int>> GetStatusCountsAsync() =>
-        (await _db.Orders.AsNoTracking().Where(o => !o.OrderNumber.StartsWith("DEMO-"))
+        (await _db.Orders.AsNoTracking()
             .GroupBy(o => o.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync())

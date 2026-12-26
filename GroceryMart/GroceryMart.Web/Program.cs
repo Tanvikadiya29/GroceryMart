@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using GroceryMart.Web.Data;
 using GroceryMart.Web.Infrastructure;
 using GroceryMart.Web.Models.Identity;
@@ -13,7 +14,13 @@ using GroceryMart.Web.Services.Interfaces;
 using GroceryMart.Web.Services.Payments;
 using Microsoft.EntityFrameworkCore;
 
+AppDomain.CurrentDomain.UnhandledException += (_, e) => GroceryMart.Web.Infrastructure.StartupErrorLog.Write(e.ExceptionObject);
+
+GroceryMart.Web.Infrastructure.StartupErrorLog.Step("1 process started, base dir " + AppContext.BaseDirectory);
+AppDomain.CurrentDomain.FirstChanceException += (_, e) => { if (e.Exception is not OperationCanceledException) GroceryMart.Web.Infrastructure.StartupErrorLog.Step("first-chance: " + e.Exception.GetType().Name + ": " + e.Exception.Message); };
+
 var builder = WebApplication.CreateBuilder(args);
+GroceryMart.Web.Infrastructure.StartupErrorLog.Step("2 builder created, environment " + builder.Environment.EnvironmentName);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -133,12 +140,29 @@ builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 
-// Payments. Today: the FAKE gateway, which exists only for local testing, so it refuses to start anywhere else.
-// When Razorpay keys exist, add a RazorpayGateway class and switch this ONE line to it.
+// Payments. Today: the FAKE gateway (Razorpay needs a PAN-based account). It is for development, or for a clearly
+// labelled DEMO site: outside Development it refuses to start unless Payment:AllowFakeGateway=true AND a private
+// Payment:FakeSecret is set (the default secret is public in the repository). When Razorpay keys exist, add a
+// RazorpayGateway class and switch this ONE registration to it.
 if (!builder.Environment.IsDevelopment())
-    throw new InvalidOperationException("The fake payment gateway is for development only. Add the Razorpay gateway before deploying.");
+{
+    if (!builder.Configuration.GetValue<bool>("Payment:AllowFakeGateway"))
+        throw new InvalidOperationException("The fake payment gateway is for development only. Add the Razorpay gateway, or set Payment:AllowFakeGateway=true for a demo site.");
+    if (string.IsNullOrWhiteSpace(builder.Configuration["Payment:FakeSecret"]) || builder.Configuration["Payment:FakeSecret"]!.Length < 24)
+        throw new InvalidOperationException("Payment:FakeSecret must be set to a private random value of at least 24 characters on a deployed demo site.");
+}
 builder.Services.AddScoped<IPaymentGateway, FakePaymentGateway>();
 
+
+// Login cookies and anti-forgery tokens are protected with keys. On shared hosting the default key location is not
+// kept between restarts, which would log everybody out and break open forms. Keep the keys on disk instead
+// (App_Data is outside wwwroot, so it is never served to browsers).
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("GroceryMart")
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
+}
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -157,7 +181,9 @@ app.UseRouting();
 app.UseAuthentication();   // reads the cookie and works out WHO the user is (must come first)
 app.UseAuthorization();    // then decides WHAT that user may do
 
+GroceryMart.Web.Infrastructure.StartupErrorLog.Step("3 app built, seeding database");
 await IdentitySeeder.SeedAsync(app.Services);
+GroceryMart.Web.Infrastructure.StartupErrorLog.Step("4 seeding done, starting web server");
 
 app.MapControllerRoute(
     name: "default",

@@ -493,3 +493,8 @@ GroceryMart/GroceryMart.Web/wwwroot/images/products/
 GroceryMart/GroceryMart.Web/wwwroot/images/avatars/
 # Private receipt PDFs (created at runtime; contain customer data)
 GroceryMart/GroceryMart.Web/App_Data/
+
+# Deployment output (rebuild with dotnet publish; never commit)
+deploy/_publish/
+deploy/*.zip
+deploy/appsettings.Production.json

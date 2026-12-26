@@ -15,7 +15,7 @@ public class DashboardRepository : IDashboardRepository
     public DashboardRepository(GroceryMartDbContext db) => _db = db;
 
     private IQueryable<Models.Entities.Order> Orders(DateTime from, DateTime to) =>
-        _db.Orders.AsNoTracking().Where(o => o.PlacedAt >= from && o.PlacedAt < to && !o.OrderNumber.StartsWith("DEMO-"));
+        _db.Orders.AsNoTracking().Where(o => o.PlacedAt >= from && o.PlacedAt < to);
 
     private IQueryable<Models.Entities.Order> SalesOrders(DateTime from, DateTime to) =>
         Orders(from, to).Where(o => SalesStatuses.Contains(o.Status));
@@ -31,22 +31,20 @@ public class DashboardRepository : IDashboardRepository
     // Item sales BEFORE tax (price x quantity), so the numbers compare products fairly.
     public async Task<List<NamedValue>> GetTopProductsAsync(DateTime fromUtc, DateTime toUtc, int take) =>
         await _db.OrderItems.AsNoTracking()
-            .Where(i => SalesStatuses.Contains(i.Order.Status) && i.Order.PlacedAt >= fromUtc && i.Order.PlacedAt < toUtc
-                        && !i.Order.OrderNumber.StartsWith("DEMO-"))
+            .Where(i => SalesStatuses.Contains(i.Order.Status) && i.Order.PlacedAt >= fromUtc && i.Order.PlacedAt < toUtc)
             .GroupBy(i => i.ProductId)
             .Select(g => new NamedValue { Name = g.Max(i => i.ProductName)!, Value = g.Sum(i => i.LineTotal), Quantity = g.Sum(i => i.Quantity) })
             .OrderByDescending(x => x.Value).Take(take).ToListAsync();
 
     public async Task<List<NamedValue>> GetCategorySalesAsync(DateTime fromUtc, DateTime toUtc) =>
         await _db.OrderItems.AsNoTracking()
-            .Where(i => SalesStatuses.Contains(i.Order.Status) && i.Order.PlacedAt >= fromUtc && i.Order.PlacedAt < toUtc
-                        && !i.Order.OrderNumber.StartsWith("DEMO-"))
+            .Where(i => SalesStatuses.Contains(i.Order.Status) && i.Order.PlacedAt >= fromUtc && i.Order.PlacedAt < toUtc)
             .GroupBy(i => i.Product.Category.Name)
             .Select(g => new NamedValue { Name = g.Key, Value = g.Sum(i => i.LineTotal), Quantity = g.Sum(i => i.Quantity) })
             .OrderByDescending(x => x.Value).ToListAsync();
 
     public Task<int> CountByStatusAsync(int status) =>
-        _db.Orders.CountAsync(o => o.Status == status && !o.OrderNumber.StartsWith("DEMO-"));
+        _db.Orders.CountAsync(o => o.Status == status);
 
     public async Task<List<LowStockItem>> GetLowStockAsync(int threshold, int take) =>
         await _db.Products.AsNoTracking().Where(p => p.IsActive && p.StockQty <= threshold)
